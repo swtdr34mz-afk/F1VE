@@ -4,6 +4,11 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.7.0
+<!-- no-announce -->
+- New look: a night-blue panel, copper plates, a teal cutoff ring and a new logo; the synthesis plates now sit on top, the controls under them.
+- The hardware link keeps its sounds in Documents/FAKE5/Hardware Library (your old library comes along by itself).
+
 ## 1.6.3
 <!-- no-announce -->
 - Some presets have new names (same sounds): Profi Brass, Sommer Keys, Fett-ish Lead. The hardware link button is now called HW LINK.

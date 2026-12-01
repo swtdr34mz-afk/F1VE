@@ -1,6 +1,6 @@
 # FAKE5
 
-A 5-voice (or 10-voice) polysynth in the manner of the Sequential **Take 5**, as a **VST3** for Windows and the Mac,
+A 5-voice (or 10-voice) polysynth in the spirit of the Sequential **Take 5**, as a **VST3** for Windows and the Mac,
 an **AU** for the Mac, a **standalone app** and a plugin for **Akai MPC** hardware. By **swtdr34mz**. Its sound is its
 own: two oscillators with the Take 5's continuous SHAPE (sine → saw → square → narrow pulse), **linear FM 2>1**, a
 4-pole ladder low-pass with DRIVE, OVERDRIVE, VINTAGE, an effect and a **plate reverb**, built on the band-limited
@@ -69,7 +69,7 @@ Die Plugins laufen auf Apple Silicon und Intel-Macs (eine Datei für beide).
 
 ## The panel
 
-The panel is the Take 5 desktop module's (no keys: play it from a MIDI keyboard or the DAW). **program** and
+The panel is FAKE5's own: the synthesis plates on top, the controls under them (no keys: play it from a MIDI keyboard or the DAW). **program** and
 **global** open the menus on the display, **select** picks a line, **value** sets it. **load syx** (under write)
 reads a Take 5 SysEx file. In MOD: press **SRC ASSIGN**
 and turn **select** for the source, then **DEST ASSIGN** and touch the knob you want to modulate.
@@ -83,12 +83,12 @@ automation, ...); it never changes the value.
 
 ## Hardware link (your real Take 5)
 
-**TAKE 5** (bottom, left of **?**) opens the hardware link. FAKE5 opens the Take 5's MIDI ports itself (a VST3 host
+**HW LINK** (bottom, left of **?**) opens the hardware link. FAKE5 opens the Take 5's MIDI ports itself (a VST3 host
 passes no SysEx to a plugin):
 
 - **CONNECT** to the Take 5's MIDI IN and OUT (USB or DIN), **FIND** asks it who it is. On the Take 5: globals,
   MIDI SysEx **On** and its cable (USB or MIDI) as connected; for FOLLOW, MIDI Param Receive **NRPN**.
-- **GET THE SOUND PLAYING**, a program, a **BANK** or **ALL**: into the library (`Documents/FAKE5/Take 5 Library`,
+- **GET THE SOUND PLAYING**, a program, a **BANK** or **ALL**: into the library (`Documents/FAKE5/Hardware Library`,
   one `.syx` per sound, exactly as the Take 5 sent it). A dump the Take 5 sends by itself lands there too.
 - In the library: **LOAD INTO THE PLUGIN** (or a double-click), **PLAY ON SYNTH** (its edit buffer: nothing stored
   there), **WRITE INTO THE SYNTH** (a program place, after asking), **RENAME**, **DELETE**, **IMPORT .SYX**.
