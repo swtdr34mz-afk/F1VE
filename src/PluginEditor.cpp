@@ -1032,7 +1032,7 @@ void Panel::saveSyx()
     auto name = juce::File::createLegalFileName(proc.getProgramName(proc.getCurrentProgram()).trim());
     chooser = std::make_unique<juce::FileChooser>("Save this sound for a Take 5 (send the .syx to it, then WRITE there)",
                                                   juce::File::getSpecialLocation(juce::File::userHomeDirectory)
-                                                      .getChildFile((name.isEmpty() ? juce::String("FAKE5") : name) + ".syx"),
+                                                      .getChildFile((name.isEmpty() ? juce::String("F1VE") : name) + ".syx"),
                                                   "*.syx;*.SYX");
     juce::Component::SafePointer<Panel> self(this);
     chooser->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles |
@@ -1533,7 +1533,7 @@ void Panel::paintBackgroundRaw(juce::Graphics &g, float sc)
         g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.5f), x, 0.0f, Colours::transparentBlack, x + (left ? 10.0f : -10.0f), 0.0f, false));
         g.fillRect(left ? Rectangle<float>(x, 0.0f, 10.0f, lipY) : Rectangle<float>(x - 10.0f, 0.0f, 10.0f, lipY));
     }
-    /* the lip: the maker's tag, FAKE 5 */
+    /* the lip: the maker's tag, F1VE */
     drawTag(g, Rectangle<float>(64.0f, lipY + 13.0f, 230.0f, 26.0f), Colour(0xffe8e8e4));
     drawLogo(g, Rectangle<float>(1560.0f, lipY + 9.0f, 220.0f, 34.0f), Colour(0xfff0f0ec));
 

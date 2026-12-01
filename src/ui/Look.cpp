@@ -689,7 +689,7 @@ void drawTag(juce::Graphics &g, juce::Rectangle<float> r, juce::Colour c)
 void drawLogo(juce::Graphics &g, juce::Rectangle<float> r, juce::Colour c)
 {
     using namespace juce;
-    /* "FAKE" in the panel's colour, "5" in the accent: heavy, leaning a little forward */
+    /* "F1VE": F and VE in the panel's colour, the 1 in the accent; heavy, leaning a little forward */
     auto f = font(Face::logo, 100.0f);
     auto glyphs = [&](const String &t) {
         GlyphArrangement ga;
@@ -698,24 +698,26 @@ void drawLogo(juce::Graphics &g, juce::Rectangle<float> r, juce::Colour c)
         ga.createPath(p);
         return p;
     };
-    Path word = glyphs("FAKE"), five = glyphs("5");
-    auto wb = word.getBounds(), fb = five.getBounds();
-    const float gap = wb.getHeight() * 0.10f;
-    five.applyTransform(AffineTransform::translation(wb.getRight() + gap - fb.getX(), 0.0f));
-    Path all = word;
-    all.addPath(five);
+    Path a = glyphs("F"), one = glyphs("1"), ve = glyphs("VE");
+    const float gap = a.getBounds().getHeight() * 0.09f;
+    one.applyTransform(AffineTransform::translation(a.getBounds().getRight() + gap - one.getBounds().getX(), 0.0f));
+    ve.applyTransform(AffineTransform::translation(one.getBounds().getRight() + gap - ve.getBounds().getX(), 0.0f));
+    Path all = a;
+    all.addPath(one);
+    all.addPath(ve);
     auto b = all.getBounds();
     const float shear = -0.12f;
     float sc = jmin(r.getWidth() / (b.getWidth() + b.getHeight() * 0.12f), r.getHeight() / b.getHeight());
     float w = b.getWidth() * sc, h = b.getHeight() * sc;
     auto place = AffineTransform::translation(-b.getX(), -b.getY()).scaled(sc).sheared(shear, 0.0f)
                      .translated(r.getCentreX() - w * 0.5f + h * 0.06f, r.getCentreY() - h * 0.5f);
-    word.applyTransform(place);
-    five.applyTransform(place);
+    for (auto *p : {&a, &one, &ve})
+        p->applyTransform(place);
     g.setColour(c);
-    g.fillPath(word);
+    g.fillPath(a);
+    g.fillPath(ve);
     g.setColour(col::orange);
-    g.fillPath(five);
+    g.fillPath(one);
 }
 
 void drawWaveIcon(juce::Graphics &g, juce::Rectangle<float> r, int shape, float thick)

@@ -70,7 +70,7 @@ void drawLip(juce::Graphics &, juce::Rectangle<float> r);
 void drawWear(juce::Graphics &, juce::Rectangle<float> r, float px, const std::vector<juce::Point<float>> &played);
 void drawScrew(juce::Graphics &, juce::Point<float> c, float r);
 void drawTag(juce::Graphics &, juce::Rectangle<float> r, juce::Colour c = col::legend);
-/* FAKE5's name: FAKE in the print's colour, the 5 in the accent */
+/* the name, F1VE: the 1 in the accent */
 void drawLogo(juce::Graphics &, juce::Rectangle<float> r, juce::Colour c = col::legend);
 /* the wave symbols the panel prints (0 triangle, 1 saw, 2 reverse saw, 3 square, 4 S&H; 5 sine, 6 pulse) */
 void drawWaveIcon(juce::Graphics &, juce::Rectangle<float> r, int shape, float thick = 1.3f);
