@@ -67,7 +67,7 @@ jobs:
       - name: host test (the native build)
         run: |
           g++ -std=c++17 -O2 -Impc-sdk/framework mpc/test/mpc_host_test.cpp -ldl -o mpc_host_test
-          ./mpc_host_test "mpc/build/F1VE/build/native/fake5.so"
+          ./mpc_host_test "mpc/build/F1VE/build/native/f1ve.so"
       - name: package
         run: |
           cd "mpc/build/F1VE/build"
