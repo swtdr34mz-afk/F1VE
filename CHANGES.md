@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Mod matrix: click a line on the display to pick it, drag the AMOUNT up and down to set it (Shift for fine, double-click for 0), a plain click opens the list. Before, the amount was only reachable with the SELECT knob. (Thanks Emiliohlz22 for the report!)
 
 ## 1.7.2
 - Fix: the window opens at the size you left it at again. The screen check from the last update shrank it too eagerly; now it only steps in when the window really would not fit on your screen. (Thanks Mywpmusic for the report!)

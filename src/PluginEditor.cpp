@@ -555,7 +555,7 @@ public:
             if (it == 0) {
                 g.setColour(col::oledDim);
                 g.setFont(sans(10.5f));
-                g.drawText("SELECT: slot / line", r.reduced(7.0f, 4.0f), Justification::bottomRight, false);
+                g.drawText("SELECT: slot / line   or click", r.reduced(7.0f, 4.0f), Justification::bottomRight, false);
             }
             return;
         }
@@ -582,13 +582,49 @@ public:
         /* a right click: the host's menu for the parameter on show */
         if (hostMenu(*this, e, panel.shownGlobal ? panel.shownGlobal : panel.shownParam >= 0 ? panel.proc.param(panel.shownParam) : nullptr))
             return;
+        dragged = false;
+        dragFrom = 0;
+        if (panel.page == Panel::P_MOD) {
+            /* a click on a line takes that line in hand: source, amount (drag it up and down), destination */
+            int y = e.getPosition().y;
+            panel.item = y < 38 ? 1 : y < 64 ? 2 : 3;
+            if (panel.item == 2) {
+                dragFrom = y;
+                return;                          /* the amount: a drag sets it, a plain click opens the list */
+            }
+        }
         if (panel.page == Panel::P_HOME)
             panel.programMenu(getScreenBounds());
         else if (panel.page != Panel::P_SEQ)
             panel.entryMenu(getScreenBounds());
     }
+    void mouseDrag(const juce::MouseEvent &e) override
+    {
+        if (panel.page != Panel::P_MOD || panel.item != 2 || dragFrom == 0)
+            return;
+        int px = e.mods.isShiftDown() ? 8 : 2;  /* 2 px a step; shift for fine */
+        int steps = (dragFrom - e.getPosition().y) / px;
+        if (steps != 0) {
+            panel.valueTurn(steps);
+            dragFrom -= steps * px;
+            dragged = true;
+        }
+    }
+    void mouseUp(const juce::MouseEvent &e) override
+    {
+        if (panel.page == Panel::P_MOD && panel.item == 2 && dragFrom != 0 && !dragged && !e.mods.isPopupMenu())
+            panel.entryMenu(getScreenBounds());
+        dragFrom = 0;
+    }
+    void mouseDoubleClick(const juce::MouseEvent &) override
+    {
+        if (panel.page == Panel::P_MOD && panel.item == 2)
+            panel.valueTurn(-panel.entries()[2].get());  /* back to 0 */
+    }
 
 private:
+    int dragFrom = 0;
+    bool dragged = false;
     void name(juce::Graphics &g, juce::Rectangle<float> mid)
     {
         g.setColour(col::oled);
