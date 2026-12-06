@@ -188,6 +188,8 @@ void Engine::setVoices(int n)
 /* ------------------------------------------------------------------- notes --- */
 void Engine::noteOn(int note, float vel)
 {
+    if (note >= 0 && note < 128 && vel > 0.0f && keyCount[note] < 255)
+        keyCount[note]++;
     note = note < 0 ? 0 : note > 127 ? 127 : note;
     int n = note;
     if (note < P[P_SPLIT_POINT])                  /* LOW SPLIT: under the split point an octave or two down */
@@ -198,6 +200,15 @@ void Engine::noteOn(int note, float vel)
 }
 void Engine::noteOff(int note)
 {
+    /* the same note again before its end (a DAW's next chord sharing a note, its note-on before the old note-off):
+       the key counted twice, the old note-off does not cut the new note */
+    if (note >= 0 && note < 128) {
+        if (keyCount[note] > 1) {
+            keyCount[note]--;
+            return;
+        }
+        keyCount[note] = 0;
+    }
     note = note < 0 ? 0 : note > 127 ? 127 : note;
     int n = splitMap[note] >= 0 ? splitMap[note] : note;
     splitMap[note] = -1;
@@ -563,6 +574,8 @@ void Engine::expression(float v) { exV = clampf(v, 0.0f, 1.0f); }
 
 void Engine::allOff()
 {
+    for (auto &k : keyCount)
+        k = 0;
     nKeys = 0;
     arpN = 0;
     arpI = -1;
