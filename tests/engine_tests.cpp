@@ -498,7 +498,9 @@ int main(int argc, char **argv)
        usual (the brighter of before and after: a glide from one to the other is no click) - a click is a burst */
     {
         struct Ev { const char *what; int p, from, to; };
-        const Ev evs[] = {{"WAVE", P_O1_SHAPE, 0, 127}, {"FX ON", P_FX_ON, 0, 1}, {"FX OFF", P_FX_ON, 1, 0},
+        const Ev evs[] = {
+            {"DRIVE", P_DRIVE, 0, PARAMS[P_DRIVE].hi}, {"OVERDRIVE", P_OVERDRIVE, 0, PARAMS[P_OVERDRIVE].hi},
+            {"WAVE", P_O1_SHAPE, 0, 127}, {"FX ON", P_FX_ON, 0, 1}, {"FX OFF", P_FX_ON, 1, 0},
                           {"FX TYPE", P_FX_TYPE, FX_DELAY, FX_CHORUS}, {"CUTOFF jump", P_CUTOFF, 120, 60}};
         float worst = 0.0f;
         const char *worstWhat = "";
