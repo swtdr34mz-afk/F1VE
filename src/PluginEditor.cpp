@@ -472,15 +472,29 @@ public:
             if (panel.shownParam >= 0 || panel.shownGlobal) {
                 String n, v;
                 what(n, v);
-                if (transient) {
+                if (transient && !panel.shownGlobal && (panel.shownParam == P_O1_SHAPE || panel.shownParam == P_O2_SHAPE)) {
+                    /* an oscillator's SHAPE: its name and value, and the wave it makes */
+                    g.setFont(sans(12.5f));
+                    auto head = mid.removeFromTop(14.0f);
+                    g.drawText(n, head, Justification::centredLeft, true);
+                    g.drawText(v, head, Justification::centredRight, true);
+                    f5::Wave w;
+                    w.set((float)proc.value(panel.shownParam) / 127.0f);
+                    std::vector<float> ys(160);
+                    for (size_t i = 0; i < ys.size(); i++) {
+                        float ph = std::fmod((float)i / (float)ys.size() * 2.0f, 1.0f);   /* two cycles */
+                        ys[i] = w.at(ph);
+                    }
+                    trace(g, mid.reduced(2.0f, 2.0f), ys, 1.0f);
+                } else if (transient) {
                     g.setFont(sans(12.5f));
                     g.drawText(n, mid.removeFromTop(14.0f), Justification::centred, true);
                     g.setFont(sans(v.length() > 11 ? 16.0f : 21.0f));
                     g.drawFittedText(v, mid.toNearestInt(), Justification::centred, 1, 0.6f);
                 } else
-                    name(g, mid);
+                    nameAndScope(g, mid);
             } else
-                name(g, mid);
+                nameAndScope(g, mid);
             auto bot = in.withTrimmedTop(in.getHeight() - 28.0f);
             g.setFont(mono(13.0f));
             g.setColour(proc.value(P_ARP_ON) ? col::oled : col::oledDim);
@@ -625,6 +639,40 @@ public:
 private:
     int dragFrom = 0;
     bool dragged = false;
+    /* the program's name; while it sounds, the output's scope under it */
+    void nameAndScope(juce::Graphics &g, juce::Rectangle<float> mid)
+    {
+        auto &proc = panel.proc;
+        if (proc.scopeLevel.load() < 0.0005f) {
+            name(g, mid);
+            return;
+        }
+        g.setColour(col::oled);
+        g.setFont(font(Face::label, 15.0f));
+        g.drawFittedText(proc.programName(), mid.removeFromTop(17.0f).toNearestInt(), juce::Justification::centred, 1, 0.65f);
+        std::vector<float> ys(Fake5Processor::SCOPE_N);
+        float pk = 0.0f;
+        for (size_t i = 0; i < ys.size(); i++) {
+            ys[i] = proc.scope[i].load(std::memory_order_relaxed);
+            pk = std::max(pk, std::fabs(ys[i]));
+        }
+        trace(g, mid.reduced(2.0f, 1.0f), ys, 1.0f / std::max(0.05f, pk));   /* (scaled to fill it: a quiet sound shows too) */
+    }
+    /* a wave drawn across r (values -1..1 times gain), one line */
+    static void trace(juce::Graphics &g, juce::Rectangle<float> r, const std::vector<float> &ys, float gain)
+    {
+        if (ys.size() < 2) return;
+        juce::Path p;
+        for (size_t i = 0; i < ys.size(); i++) {
+            float x = r.getX() + r.getWidth() * (float)i / (float)(ys.size() - 1);
+            float y = r.getCentreY() - juce::jlimit(-1.0f, 1.0f, ys[i] * gain) * r.getHeight() * 0.5f;
+            if (i == 0) p.startNewSubPath(x, y); else p.lineTo(x, y);
+        }
+        g.setColour(col::oledDim);
+        g.fillRect(r.getX(), r.getCentreY() - 0.25f, r.getWidth(), 0.5f);
+        g.setColour(col::oled);
+        g.strokePath(p, juce::PathStrokeType(1.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    }
     void name(juce::Graphics &g, juce::Rectangle<float> mid)
     {
         g.setColour(col::oled);
@@ -657,6 +705,8 @@ private:
             if (panel.shownParam >= 0 || panel.shownGlobal)
                 what(n, v);
             s << n << v << proc.programName();
+            if (proc.scopeLevel.load() >= 0.0005f || panel.shownParam == P_O1_SHAPE || panel.shownParam == P_O2_SHAPE)
+                s << "|" << proc.scopeSeq.load();          /* (the scope moves: repaint) */
         } else if (panel.page == Panel::P_SEQ) {
             auto sd = proc.seqCopy();
             uint64_t h = 1469598103934665603ull;
