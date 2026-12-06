@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.7.9
 - The OLED shows the sound: while it plays, a live scope of the output under the program name; turning OSC 1 or OSC 2 SHAPE draws the wave it makes.
 
 ## 1.7.8
