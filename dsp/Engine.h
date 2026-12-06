@@ -197,5 +197,7 @@ private:
     void envGate(Env &e, int ei);
     void envChunk(Env &e, int ei, const Voice &v, float *tgt, float *k, int *mode);
     unsigned char keyCount[128] = {};   /* how often a key is down: a DAW may start a note again before ending it */
+    unsigned keyAgain[128] = {};   /* when it came again (the old note-off follows at once, in a DAW) */
+    unsigned keyClock = 0;
 };
 } // namespace f5
