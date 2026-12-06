@@ -277,6 +277,9 @@ void Engine::key(int note, float vel, bool down)
             recFresh = true;
         }
         if (P[P_ARP_ON] && !playing) {
+            stopNote(note);                     /* (a voice the key started before the program switched the arp on) */
+            if (nKeys == 0)
+                stopNote(K_UNI);                /* (and the unison voices from before: with the arp on, its own notes play unison) */
             if (holdOn || susOn) {
                 arpLatched = true;
                 return;
@@ -284,10 +287,17 @@ void Engine::key(int note, float vel, bool down)
             arpRebuild();
             return;
         }
-        if (P[P_UNISON])
+        if (P[P_UNISON]) {
             unisonUpdate(false);
-        else
+            stopNote(note);                     /* (a voice the key started before the program switched unison on) */
+        } else {
             stopNote(note);
+            if (nKeys == 0) {                   /* the last key up: the unison's and the arp's voices of the program before */
+                stopNote(K_UNI);
+                if (!playing)
+                    stopNote(K_ARP);
+            }
+        }
     }
 }
 
