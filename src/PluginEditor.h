@@ -114,6 +114,7 @@ private:
     szoom::Driver zoom{*this, panel, (float)Fake5Panel::W, (float)Fake5Panel::H, f5ui::col::legend, f5ui::col::legend, &panel.sharp};   /* (the section zoom) */
     /* tooltips (the control under the mouse: its name and the manual's line) and the ? button (SwtdHelp.h) */
     swtd::Tips tips { this, "fake5", kTips };
+    swtd::ValueEntry values { this, tips };     /* Cmd/Ctrl-click a control: type its value */
     swtd::HelpButton help { "fake5" };
     /* TAKE 5: the hardware link's button (left of ?): its panel over the window */
     std::unique_ptr<juce::Component> hwButton;
