@@ -7,6 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Fix: no more click when OSC SHAPE jumps (a fast turn or automation): it glides over 12 ms now.
+- Fix: switching the effect on no longer clicks: it fills before it is heard, then fades in.
+- Tests: a click test (wave, effect on/off, its type, a cutoff jump while a chord sounds) and a NaN test with every parameter at random run on every build. <!-- no-announce -->
 
 ## 1.7.9
 - The OLED shows the sound: while it plays, a live scope of the output under the program name; turning OSC 1 or OSC 2 SHAPE draws the wave it makes.

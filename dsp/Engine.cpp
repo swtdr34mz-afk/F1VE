@@ -397,6 +397,7 @@ void Engine::envGate(Env &e, int ei)
 
 void Engine::startVoice(Voice &v, int k, int note, float vel, float det, bool retrig)
 {
+    v.kSh1 = v.kSh2 = -1.0f;
     bool busy = (v.e[1].st != ES_IDLE || v.e[2].st != ES_IDLE) && v.key >= 0;
     float lvl = maxf(v.e[1].v, v.e[2].v);
     if (busy && v.key != k && retrig && lvl > 0.001f && v.note != note) {
@@ -1058,8 +1059,14 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         os = 1;
     const float fos = sr * (float)os, iso = 1.0f / (float)os, wmax = 0.42f * fos, wk = 2.0f * PI / fos;
     float inc1 = minf(hzOf(n1) * isr, 0.45f), inc2 = minf(hzOf(n2) * isr, 0.45f);
-    float sh1 = (float)P[P_O1_SHAPE] / 127.0f + (d[MD_OSC1_SHAPE] + d[MD_OSC_SHAPE]) / 127.0f;
-    float sh2 = (float)P[P_O2_SHAPE] / 127.0f + (d[MD_OSC2_SHAPE] + d[MD_OSC_SHAPE]) / 127.0f;
+    {
+        const float ka = 1.0f - std::exp(-(float)CH / (0.012f * sr));
+        float t1 = (float)P[P_O1_SHAPE] / 127.0f, t2 = (float)P[P_O2_SHAPE] / 127.0f;
+        v.kSh1 = v.kSh1 < 0.0f ? t1 : v.kSh1 + (t1 - v.kSh1) * ka;
+        v.kSh2 = v.kSh2 < 0.0f ? t2 : v.kSh2 + (t2 - v.kSh2) * ka;
+    }
+    float sh1 = v.kSh1 + (d[MD_OSC1_SHAPE] + d[MD_OSC_SHAPE]) / 127.0f;
+    float sh2 = v.kSh2 + (d[MD_OSC2_SHAPE] + d[MD_OSC_SHAPE]) / 127.0f;
     bool sync = P[P_SYNC] != 0, fmOn = P[P_FM] != 0;
     /* the envelopes */
     float et[3], ek[3];

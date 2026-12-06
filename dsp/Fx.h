@@ -216,6 +216,7 @@ public:
     }
     float tailLevel() const { return tail; }
 
+    int prime = -1;                                                 /* switched on: samples still filling (-1: none) */
     void process(float *L, float *R, int n)
     {
         const float kp = 1.0f - std::exp(-1.0f / (0.02f * sr));     /* the knobs' glide: 20 ms */
@@ -230,8 +231,22 @@ public:
                         clearState();
                     }
                 }
-            } else if (wantType == type && wantOn && xf < 1.0f)
-                xf = minf(1.0f, xf + kx);
+            } else if (wantType == type && wantOn && xf < 1.0f) {
+                if (xf == 0.0f && prime < 0) {               /* switched on: emptied, then 30 ms filled before it is heard */
+                    clearState();
+                    prime = (int)(0.03f * sr);
+                }
+                if (prime > 0) {                             /* (its delay lines filling: no step from silence to sound) */
+                    float p0 = L[i], p1 = R[i], q0 = p0, q1 = p1;
+                    run(p0, p1, q0, q1);
+                    prime--;
+                } else {
+                    prime = -1;
+                    xf = minf(1.0f, xf + kx);
+                }
+            }
+            if (!wantOn && xf == 0.0f)
+                prime = -1;
             sT += (tT - sT) * kp;
             sM += (tM - sM) * kp;
             sF += (tF - sF) * kp;
