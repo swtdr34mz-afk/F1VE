@@ -102,6 +102,7 @@ private:
         int note = -1, key = -1;                 /* key: the id of what plays it (a key, the arp, the sequencer) */
         bool gate = false, sus = false, used = false;
         float vel = 0.0f, uniDet = 0.0f, rnd = 0.0f;
+        float kSh1 = -1.0f, kSh2 = -1.0f;      /* the SHAPE knobs, glided (12 ms): a jump is no click (-1: not yet) */
         float p1 = 60.0f, p2 = 60.0f, t1 = 60.0f, t2 = 60.0f;   /* the oscillators' pitch now, where it glides */
         float gr1 = 0.0f, gr2 = 0.0f;            /* glide speed (semitones a second), 0: none */
         Osc o1, o2;
