@@ -188,6 +188,8 @@ void Engine::setVoices(int n)
 /* ------------------------------------------------------------------- notes --- */
 void Engine::noteOn(int note, float vel)
 {
+    if (note >= 0 && note < 128 && vel > 0.0f && keyCount[note] > 0)
+        keyAgain[note] = keyClock;
     if (note >= 0 && note < 128 && vel > 0.0f && keyCount[note] < 255)
         keyCount[note]++;
     note = note < 0 ? 0 : note > 127 ? 127 : note;
@@ -203,7 +205,7 @@ void Engine::noteOff(int note)
     /* the same note again before its end (a DAW's next chord sharing a note, its note-on before the old note-off):
        the key counted twice, the old note-off does not cut the new note */
     if (note >= 0 && note < 128) {
-        if (keyCount[note] > 1) {
+        if (keyCount[note] > 1 && keyClock - keyAgain[note] < 1024) {
             keyCount[note]--;
             return;
         }
@@ -1401,6 +1403,7 @@ void Engine::chunk()
 
 void Engine::render(float *L, float *R, int n)
 {
+    keyClock += (unsigned)n;
     while (n > 0) {
         if (gpos >= CH) {
             chunk();
