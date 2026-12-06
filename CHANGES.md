@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Type a value: Cmd-click (Ctrl-click on Windows/Linux) a knob or fader, type the number (units as shown: k, Hz, ms, s ...) or a switch's setting, Enter. Esc or a click elsewhere closes the box.
 
 ## 1.7.9
 - The OLED shows the sound: while it plays, a live scope of the output under the program name; turning OSC 1 or OSC 2 SHAPE draws the wave it makes.
