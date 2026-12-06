@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (FAKE5) */
 #include "PluginProcessor.h"
+#include <algorithm>
+#include <cmath>
 #include "PanelDialog.h"
 #include "PluginEditor.h"
 #include "SyxImport.h"
@@ -517,7 +519,25 @@ void Fake5Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
     if (n > done)
         engine.render(L + done, R + done, n - done);
 
-    /* for the editor */
+    /* for the editor: the scope (mono), from the newest rising zero crossing that leaves SCOPE_N samples after it */
+    {
+        float peak = 0.0f;
+        for (int i = 0; i < n; i++) {
+            float s = 0.5f * (L[i] + R[i]);
+            scopeRing[scopeW] = s;
+            scopeW = (scopeW + 1) & 2047;
+            peak = std::max(peak, std::fabs(s));
+        }
+        int start = (scopeW - SCOPE_N - 1) & 2047;
+        for (int back = 0; back < 2048 - SCOPE_N - 2; back++) {
+            int i = (scopeW - SCOPE_N - 1 - back) & 2047;
+            if (scopeRing[i] <= 0.0f && scopeRing[(i + 1) & 2047] > 0.0f) { start = (i + 1) & 2047; break; }
+        }
+        for (int i = 0; i < SCOPE_N; i++)
+            scope[i].store(scopeRing[(start + i) & 2047], std::memory_order_relaxed);
+        scopeLevel.store(peak, std::memory_order_relaxed);
+        scopeSeq.fetch_add(1, std::memory_order_relaxed);
+    }
     for (int v = 0; v < MAXV; v++)
         voiceLevel[v].store(engine.voiceLevel(v), std::memory_order_relaxed);
     seqStepNow.store(engine.seqStep(), std::memory_order_relaxed);

@@ -60,6 +60,13 @@ public:
     std::atomic<bool> recording{false}, beatLed{false}, holdNow{false};
     std::atomic<float> bpmNow{120.0f}, lfoNow[2] = {}, meter{0.0f};
     std::atomic<int> keysHeld{0};
+    /* the output's scope for the OLED: the last SCOPE_N samples, from a rising zero crossing (a steady picture) */
+    static constexpr int SCOPE_N = 512;
+    std::atomic<float> scope[SCOPE_N] = {};
+    std::atomic<int> scopeSeq{0};
+    float scopeRing[2048] = {};
+    int scopeW = 0;
+    std::atomic<float> scopeLevel{0.0f};
     juce::MidiKeyboardState keyboardState;
     juce::MidiMessageCollector uiMidi;          /* (the standalone's computer keys: the editor's MIDI) */
     std::atomic<float> uiScale{0.9f};
