@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Tests: the amp envelope's longest release is checked on every build. <!-- no-announce -->
 
 ## 1.7.4
 - Mod matrix: click a line on the display to pick it, drag the AMOUNT up and down to set it (Shift for fine, double-click for 0), a plain click opens the list. Before, the amount was only reachable with the SELECT knob. (Thanks Emiliohlz22 for the report!)
