@@ -420,6 +420,24 @@ int main(int argc, char **argv)
             std::printf("  CPU: 10 voices + effects, %s: %.1f %% of one core\n", q ? "HIGH" : "ECO", s * 10.0);
         }
     }
+    /* the amp envelope's RELEASE all the way up: the note still sounds a second after the key (a release cut short
+       was a bug in SUPER GEMEIN - this keeps it from coming back) */
+    {
+        Engine e;
+        e.prepare(44100.0);
+        Program p;
+        programInit(p);
+        for (int k : {P_E1_SUS, P_E1_REL, P_E2_SUS, P_E2_REL}) p.p[k] = (int16_t)PARAMS[k].hi;
+        e.setProgram(p);
+        run(e, 4410);
+        e.noteOn(60, 0.8f);
+        run(e, 22050);
+        e.noteOff(60);
+        run(e, 44100);                                   /* one second after the key */
+        Stats a = run(e, 4410);
+        std::printf("  release max: rms %.4f a second after the key\n", a.rms);
+        CHECK(a.rms > 0.001, "amp RELEASE at max: silent a second after the key (%.5f)", a.rms);
+    }
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
 }
