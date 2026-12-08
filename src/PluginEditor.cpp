@@ -258,13 +258,14 @@ public:
         setRepaintsOnMouseActivity(true);
     }
     std::function<juce::RangedAudioParameter *()> param;   /* the parameter it sets (none: a function key) */
+    float fw = BW, fh = BH;                                /* its key's size (PROGRAM SELECT's are small and square) */
     void paint(juce::Graphics &g) override
     {
         float sc = g.getInternalContext().getPhysicalPixelScaleFactor();
         int k = (lit ? 1 : 0) | (down ? 2 : 0) | (isMouseOver() ? 4 : 0);
         auto r = getLocalBounds().toFloat();
         auto big = r;
-        auto face = r.withSizeKeepingCentre(BW, BH);
+        auto face = r.withSizeKeepingCentre(fw, fh);
         if (sc != cacheScale) {
             for (auto &c : cache)
                 c = juce::Image();
@@ -1232,7 +1233,9 @@ constexpr float ENVX[5] = {1236, 1336, 1436, 1536, 1636};
 constexpr float ENV_VEL = 1730;
 constexpr float FXR1 = R1 - 8;               /* the EFFECT row: a little higher, its names clear of the REVERB line */
 constexpr float FXX[6] = {1314, 1402, 1490, 1578, 1666, 1752};
-constexpr float PROG0 = 896, PROGD = 41.5f;      /* PROGRAM SELECT */
+constexpr float PROG0 = 896, PROGD = 39.7f, PROGG = 9.0f, PROGB = 25.0f;  /* PROGRAM SELECT: small square keys in fours */
+constexpr float progX(int i) { return PROG0 + PROGD * (float)i + PROGG * (float)(i / 4); }
+constexpr float PNUM = 21.0f;                     /* the numbers' line, below the keys with room to breathe */
 } // namespace L
 
 void Panel::build()
@@ -1582,7 +1585,7 @@ void Panel::build()
         auto *seg = add<Seg>(*this);
         seg->setBounds(Rectangle<float>(806, BOT - 26, 66, 38).toNearestInt());
         for (int i = 0; i < 16; i++) {
-            button(PROG0 + PROGD * (float)i, BOT - 6,
+            auto *pb = button(progX(i), BOT - 6,
                    [this, i] {
                        bool fac = proc.getCurrentProgram() < NFACTORY;
                        int base = fac ? 0 : NFACTORY, n = fac ? NFACTORY : (int)proc.userPrograms.size();
@@ -1594,6 +1597,7 @@ void Panel::build()
                        int pr = proc.getCurrentProgram();
                        return bankOf(pr) == bank && (pr < NFACTORY ? pr : pr - NFACTORY) % 16 == i;
                    });
+            pb->fw = pb->fh = PROGB;
         }
         button(1592, BOT - 6,
                [this] {
@@ -1703,7 +1707,7 @@ void Panel::paintBackgroundRaw(juce::Graphics &g, float sc)
     under(LX, LV1, "VINTAGE", 29.0f);
     under(LX, LV2, "VOICE SPREAD", 29.0f);
     under(LX, LV3, "GLIDE", 29.0f);
-    underB(LX, BOT - 6, "GLIDE");
+    underB(LX, BOT - 3, "GLIDE");
     /* LFOs */
     title(310, 36, "LFO 1: MONO  |  LFO 2: POLY");
     underB(196, R1 + 15, "SYNC");
@@ -1874,17 +1878,17 @@ void Panel::paintBackgroundRaw(juce::Graphics &g, float sc)
     }
     /* the bottom row */
     {
-        underB(184, BOT - 6, "UNISON");
-        underB(268, BOT - 6, "HOLD");
-        underB(352, BOT - 6, "FACTORY");
+        underB(184, BOT - 3, "UNISON");
+        underB(268, BOT - 3, "HOLD");
+        underB(352, BOT - 3, "FACTORY");
         static const char *const TP[5] = {"-2", "-1", "0", "+1", "+2"};
         for (int i = 0; i < 5; i++)
             small(462.0f + 13.0f * (float)i, BOT - 20.0f, TP[i], 8.0f);
-        underB(428, BOT - 6, "down");
-        underB(548, BOT - 6, "up");
+        underB(428, BOT - 3, "down");
+        underB(548, BOT - 3, "up");
         drawLegend(g, "TRANSPOSE", C(488.0f, BOT + 42.0f, 100.0f, 13.0f), 10.0f);
-        underB(612, BOT - 6, "-2 oct");
-        underB(676, BOT - 6, "-1 oct");
+        underB(612, BOT - 3, "-2 oct");
+        underB(676, BOT - 3, "-1 oct");
         drawLegend(g, "LOW SPLIT", C(644.0f, BOT + 42.0f, 100.0f, 13.0f), 10.0f);
         /* between its keys, as on the Take 5: both held set the split point */
         drawLegend(g, "set", C(644.0f, BOT - 6.0f, 20.0f, 11.0f), 8.5f, Justification::centred, col::dim);
@@ -1895,33 +1899,32 @@ void Panel::paintBackgroundRaw(juce::Graphics &g, float sc)
         g.drawLine(600.0f, BOT + 33.0f, 690.0f, BOT + 33.0f, 1.0f);
         g.drawLine(414.0f, BOT + 33.0f, 562.0f, BOT + 33.0f, 1.0f);
         /* BANK, in its outline, and the line along the numbers to PROGRAM SELECT */
-        auto bb = C(752.0f, BOT + 18.0f, 54.0f, 17.0f);
+        auto bb = C(752.0f, BOT + PNUM, 54.0f, 17.0f);
         g.drawRoundedRectangle(bb, 8.5f, 1.2f);
         drawLegend(g, "BANK", bb, 10.0f);
-        g.drawLine(bb.getRight(), bb.getCentreY(), PROG0 - 14.0f, bb.getCentreY(), 1.2f);
+        g.drawLine(bb.getRight(), bb.getCentreY(), progX(0) - 8.5f, bb.getCentreY(), 1.2f);
         for (int i = 0; i < 16; i++) {
-            float x = PROG0 + PROGD * (float)i;
-            auto cc = C(x, BOT + 18.0f, 17.0f, 17.0f);
+            auto cc = C(progX(i), BOT + PNUM, 17.0f, 17.0f);
             g.setColour(col::line);
             if (i < 8)
                 g.drawEllipse(cc, 1.2f);
             drawLegend(g, String(i + 1), cc, 9.5f);
-            if (i < 15) {
+            if (i < 7) {
                 g.setColour(col::line);
-                if (i < 7)
-                    g.drawLine(cc.getRight(), cc.getCentreY(), cc.getRight() + PROGD - 17.0f, cc.getCentreY(), 1.2f);
+                g.drawLine(cc.getRight(), cc.getCentreY(), progX(i + 1) - 8.5f, cc.getCentreY(), 1.2f);
             }
         }
-        float x0 = PROG0 + PROGD * 8.0f - 18.0f, x1 = PROG0 + PROGD * 15.0f + 12.0f;
+        /* PROGRAM SELECT in the middle of the row, its line out to both ends */
+        float xl = progX(0) - 12.0f, xr = progX(15) + 12.0f, xm = (xl + xr) * 0.5f;
         g.setColour(col::line);
-        g.drawLine(PROG0 - 10.0f, BOT + 42.0f, x0 - 6.0f, BOT + 42.0f, 1.2f);
-        g.drawLine(x0 + 150.0f, BOT + 42.0f, x1, BOT + 42.0f, 1.2f);
-        drawLegend(g, "PROGRAM SELECT", Rectangle<float>(x0, BOT + 35.0f, 150.0f, 14.0f), 10.0f);
-        underB(1592, BOT - 6, "PRESET");
-        underB(1664, BOT - 6, "VOICES");
+        g.drawLine(xl, BOT + 42.0f, xm - 80.0f, BOT + 42.0f, 1.2f);
+        g.drawLine(xm + 80.0f, BOT + 42.0f, xr, BOT + 42.0f, 1.2f);
+        drawLegend(g, "PROGRAM SELECT", Rectangle<float>(xm - 75.0f, BOT + 35.0f, 150.0f, 14.0f), 10.0f);
+        underB(1592, BOT - 3, "PRESET");
+        underB(1664, BOT - 3, "VOICES");
         small(1712, BOT - 16.0f, "5", 9.5f, Justification::centredLeft);
         small(1712, BOT + 2.0f, "10", 9.5f, Justification::centredLeft);
-        underB(1762, BOT - 6, "HOST SYNC");
+        underB(1762, BOT - 3, "HOST SYNC");
     }
     /* the screws, and a few years of use over it all (worn round the knobs played most) */
     drawWear(g, face, 1.0f / sc, {Point<float>(990.0f, 402.0f), Point<float>(874.0f, O1), Point<float>(LX, R1 - 8.0f), Point<float>(822.0f, 238.0f),
