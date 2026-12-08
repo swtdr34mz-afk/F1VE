@@ -102,6 +102,7 @@ public:
             juce::Graphics bg(body);
             bg.addTransform(juce::AffineTransform::scale(sc));
             drawKnob(bg, r, shownKind, true);
+            drawKnobWear(bg, r, shownKind, getX() * 31 + getY() * 17);
         }
         g.drawImage(body, r, juce::RectanglePlacement::stretchToFit);
         drawKnobPointer(g, r, shownPos, shownKind);
@@ -270,7 +271,13 @@ public:
             cache[k] = juce::Image(juce::Image::ARGB, juce::jmax(1, (int)std::ceil(big.getWidth() * sc)), juce::jmax(1, (int)std::ceil(big.getHeight() * sc)), true);
             juce::Graphics cg(cache[k]);
             cg.addTransform(juce::AffineTransform::scale(sc));
+            /* (no two keys sit exactly alike: each a hair turned and moved, its own wear) */
+            const int seed = getX() * 31 + getY() * 17;
+            juce::Random rnd(seed);
+            float ang = (rnd.nextFloat() - 0.5f) * 0.026f, ox = (rnd.nextFloat() - 0.5f) * 0.7f, oy = (rnd.nextFloat() - 0.5f) * 0.6f;
+            cg.addTransform(juce::AffineTransform::rotation(ang, face.getCentreX(), face.getCentreY()).translated(ox, oy));
             drawButton(cg, face, lit, down, isMouseOver());
+            drawButtonWear(cg, face.withTrimmedBottom(2.4f).reduced(1.0f), lit, seed);
         }
         g.drawImage(cache[k], big, juce::RectanglePlacement::stretchToFit);
     }
@@ -585,7 +592,8 @@ public:
             g.drawText(String(it + 2) + ". " + es[(size_t)it + 1].label, in, Justification::centredLeft, true);
         }
     }
-    /* the glass over it: a studio lamp's soft reflections and a little dust (fixed, as dust on a real screen) */
+    /* the glass over it (as on PROBLEM 6): the room's window out of focus, the lamp's soft diagonal band, the top a touch
+       brighter, its lip lit, its foot in the bezel's shadow; a little dust */
     void paintOverChildren(juce::Graphics &g) override
     {
         using namespace juce;
@@ -594,40 +602,49 @@ public:
         Path clip;
         clip.addRoundedRectangle(r, 2.0f);
         g.reduceClipRegion(clip);
-        {   /* a wide soft band across the glass from the upper left */
-            ColourGradient band(Colours::white.withAlpha(0.0f), r.getX(), r.getY(), Colours::white.withAlpha(0.0f), r.getX() + r.getWidth() * 0.75f,
-                                r.getBottom(), false);
-            band.addColour(0.30, Colours::white.withAlpha(0.0f));
-            band.addColour(0.42, Colours::white.withAlpha(0.09f));
-            band.addColour(0.50, Colours::white.withAlpha(0.13f));
-            band.addColour(0.60, Colours::white.withAlpha(0.0f));
-            g.setGradientFill(band);
-            g.fillRect(r);
+        const float w = r.getWidth(), h = r.getHeight();
+        {   /* the window: a soft, slightly cool square of daylight, its frame's bars dark across it */
+            float wx = r.getX() + w * 0.72f, wy = r.getY() - h * 0.32f, ww = jmax(h * 0.9f, w * 0.30f), wh = h * 0.75f;
+            Rectangle<float> win(wx - ww * 0.5f, wy, ww, wh);
+            for (int i = 6; i >= 1; i--) {
+                g.setColour(Colour(0xffdfeaff).withAlpha(0.018f));
+                g.fillRoundedRectangle(win.expanded((float)i * h * 0.04f), h * 0.06f);
+            }
+            g.setColour(Colour(0xffe8f0ff).withAlpha(0.06f));
+            g.fillRect(win);
+            g.setColour(Colours::black.withAlpha(0.05f));
+            g.fillRect(win.withX(win.getCentreX() - 1.0f).withWidth(2.0f));
+            g.fillRect(win.withY(win.getCentreY() - 1.0f).withHeight(2.0f));
         }
-        {   /* the lamp itself, a soft bright spot near the top right */
-            float cx = r.getX() + r.getWidth() * 0.80f, cy = r.getY() + r.getHeight() * 0.12f, rr = r.getWidth() * 0.26f;
-            ColourGradient spot(Colours::white.withAlpha(0.22f), cx, cy, Colours::white.withAlpha(0.0f), cx + rr, cy, true);
-            spot.addColour(0.4, Colours::white.withAlpha(0.08f));
-            g.setGradientFill(spot);
-            g.fillEllipse(Rectangle<float>(rr * 2.2f, rr * 0.9f).withCentre({cx, cy}));
+        {   /* the lamp's sheen: a soft diagonal band */
+            float bx = r.getX() + w * 0.18f, bw = w * 0.16f;
+            Path band;
+            band.startNewSubPath(bx, r.getBottom());
+            band.lineTo(bx + h * 0.9f, r.getY());
+            band.lineTo(bx + h * 0.9f + bw, r.getY());
+            band.lineTo(bx + bw, r.getBottom());
+            band.closeSubPath();
+            ColourGradient bg(Colours::white.withAlpha(0.0f), bx, r.getY(), Colours::white.withAlpha(0.0f), bx + bw + h * 0.45f, r.getY(), false);
+            bg.addColour(0.5, Colours::white.withAlpha(0.09f));
+            g.setGradientFill(bg);
+            g.fillPath(band);
         }
-        {   /* a faint second reflection low on the left */
-            float cx = r.getX() + r.getWidth() * 0.12f, cy = r.getBottom() - r.getHeight() * 0.10f, rr = r.getWidth() * 0.18f;
-            g.setGradientFill(ColourGradient(Colours::white.withAlpha(0.035f), cx, cy, Colours::white.withAlpha(0.0f), cx + rr, cy, true));
-            g.fillEllipse(Rectangle<float>(rr * 2.0f, rr * 0.8f).withCentre({cx, cy}));
-        }
-        Random rnd(4711);                              /* dust: mostly specks, a few soft flecks, more toward the edges */
-        for (int i = 0; i < 110; i++) {
-            float x = r.getX() + rnd.nextFloat() * r.getWidth(), y = r.getY() + rnd.nextFloat() * r.getHeight();
+        g.setGradientFill(ColourGradient(Colours::white.withAlpha(0.06f), 0.0f, r.getY(), Colours::transparentWhite, 0.0f, r.getY() + h * 0.5f, false));
+        g.fillRect(r);
+        g.setColour(Colours::white.withAlpha(0.16f));
+        g.drawHorizontalLine((int)r.getY() + 1, r.getX() + 2.0f, r.getRight() - 2.0f);
+        g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.35f), 0.0f, r.getBottom(), Colours::transparentBlack, 0.0f, r.getBottom() - 4.0f, false));
+        g.fillRect(r.withTop(r.getBottom() - 4.0f));
+        Random rnd(4711);                              /* a little dust, mostly near the edges */
+        for (int i = 0; i < 26; i++) {
+            float x = r.getX() + rnd.nextFloat() * w, y = r.getY() + rnd.nextFloat() * h;
             float edge = jmin(jmin(x - r.getX(), r.getRight() - x), jmin(y - r.getY(), r.getBottom() - y));
-            if (edge > 22.0f && rnd.nextFloat() < 0.5f)
+            if (edge > 18.0f && rnd.nextFloat() < 0.7f)
                 continue;
-            float s = rnd.nextFloat() < 0.85f ? 0.6f + rnd.nextFloat() * 0.7f : 1.4f + rnd.nextFloat() * 1.4f;
-            g.setColour(Colours::white.withAlpha(0.18f + rnd.nextFloat() * 0.25f));
+            float s = rnd.nextFloat() < 0.9f ? 0.6f + rnd.nextFloat() * 0.6f : 1.3f + rnd.nextFloat() * 0.8f;
+            g.setColour(Colours::white.withAlpha(0.10f + rnd.nextFloat() * 0.14f));
             g.fillEllipse(x, y, s, s * (0.7f + rnd.nextFloat() * 0.5f));
         }
-        g.setColour(Colours::white.withAlpha(0.10f));  /* (the glass's edge) */
-        g.drawRoundedRectangle(r.reduced(0.5f), 2.0f, 0.8f);
     }
     void mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w) override
     {
@@ -1213,7 +1230,7 @@ constexpr float R1 = 108, R2 = 222;              /* the top's two rows */
 constexpr float O1 = 352, O2 = 458;              /* the plates' two rows */
 constexpr float BOT = 588;                       /* the bottom row's buttons */
 constexpr float LX = 96;                         /* the left column */
-constexpr float LV1 = 328, LV2 = 410, LV3 = 492;  /* its lower three: VINTAGE, VOICE SPREAD, GLIDE */
+constexpr float LV1 = 340, LV2 = 421, LV3 = 502;  /* its lower three: VINTAGE, VOICE SPREAD, GLIDE */
 constexpr float ENVX[5] = {1236, 1336, 1436, 1536, 1636};
 constexpr float ENV_VEL = 1730;
 constexpr float FXX[6] = {1314, 1402, 1490, 1578, 1666, 1752};

@@ -50,6 +50,8 @@ void drawKnobPointer(juce::Graphics &, juce::Rectangle<float> r, float pos, Knob
 void drawButton(juce::Graphics &, juce::Rectangle<float> r, bool lit, bool down, bool over);
 /* a small round LED */
 void drawLed(juce::Graphics &, juce::Point<float> c, float size, float level);
+void drawKnobWear(juce::Graphics &, juce::Rectangle<float> r, KnobKind kind, int seed);     /* (each knob its own) */
+void drawButtonWear(juce::Graphics &, juce::Rectangle<float> face, bool lit, int seed);
 /* the program display: three red seven-segment digits (and their points) */
 void drawSevenSeg(juce::Graphics &, juce::Rectangle<float> r, const juce::String &text, const bool dots[3]);
 /* a legend (white, the panel's sans) */

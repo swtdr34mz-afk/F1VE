@@ -607,7 +607,7 @@ void drawWear(juce::Graphics &g, juce::Rectangle<float> r, float px, const std::
         cg.addColour(0.62, Colours::white.withAlpha(0.03f + 0.02f * rnd.nextFloat()));
         g.setGradientFill(cg);
         g.fillEllipse(Rectangle<float>(rr * 3.2f, rr * 3.2f).withCentre(c));
-        for (int k = 0; k < 22; k++) {
+        for (int k = 0; k < 10; k++) {
             float a0 = rnd.nextFloat() * 6.283f, len = 0.3f + rnd.nextFloat() * 1.1f, rad = rr * (0.85f + rnd.nextFloat() * 0.6f);
             Path p;
             p.addCentredArc(c.x, c.y, rad, rad, 0.0f, a0, a0 + len, true);
@@ -629,7 +629,7 @@ void drawWear(juce::Graphics &g, juce::Rectangle<float> r, float px, const std::
             g.drawLine(xx - w * 0.2f, yy, xx + w * 0.2f, yy, px);
         }
     }
-    for (int i = 0; i < 240; i++) {
+    for (int i = 0; i < 90; i++) {                    /* (fewer scratches: a cared-for panel) */
         auto a = P(rnd.nextFloat(), rnd.nextFloat());
         float len = rnd.nextFloat() < 0.85f ? 4.0f + rnd.nextFloat() * 30.0f : 30.0f + rnd.nextFloat() * 120.0f;
         float ang = rnd.nextFloat() < 0.6f ? -0.3f + rnd.nextFloat() * 0.6f : rnd.nextFloat() * 3.14f;
@@ -639,7 +639,7 @@ void drawWear(juce::Graphics &g, juce::Rectangle<float> r, float px, const std::
         p.quadraticTo((a + b) * 0.5f + Point<float>(rnd.nextFloat() - 0.5f, rnd.nextFloat() - 0.5f) * len * 0.15f, b);
         float w = px * (1.0f + rnd.nextFloat() * 0.6f);
         PathStrokeType st(w, PathStrokeType::curved, PathStrokeType::rounded);
-        g.setColour(Colours::black.withAlpha(0.22f));
+        g.setColour(Colours::black.withAlpha(0.16f));
         g.strokePath(p, st, AffineTransform::translation(w * 0.7f, w * 0.7f));
         g.setColour(Colour(0xffc4c1b8).withAlpha(len > 50.0f ? 0.03f + 0.035f * rnd.nextFloat() : 0.045f + 0.09f * rnd.nextFloat()));
         g.strokePath(p, st);
@@ -775,4 +775,62 @@ void drawWaveIcon(juce::Graphics &g, juce::Rectangle<float> r, int shape, float 
     }
     g.strokePath(p, PathStrokeType(thick, PathStrokeType::mitered, PathStrokeType::square));
 }
+
+/* ------------------------------------------------------------------------- each part's own wear --- */
+/* a knob's: how much it has been turned (seed: its place) - a thumb's shine on the cap, the skirt's crests polished at
+ * one side, grime and a little dust in its ribs */
+void drawKnobWear(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, int seed)
+{
+    using namespace juce;
+    Random rnd(seed * 7919 + 17);
+    const float d = jmin(r.getWidth(), r.getHeight()), R = d * 0.5f;
+    const Point<float> c = r.getCentre();
+    const bool big = kind == KnobKind::big;
+    const float rb = R * (big ? 0.66f : 0.70f), ro = rb * (big ? 0.58f : 0.64f), rc = ro * 0.86f;
+    const float used = 0.15f + 0.85f * std::pow(rnd.nextFloat(), 1.4f);
+    {   /* the thumb's shine on the cap */
+        float a = rnd.nextFloat() * 6.283f;
+        auto p = c.getPointOnCircumference(rc * 0.45f, a);
+        ColourGradient cg(Colours::white.withAlpha(0.10f * used), p.x, p.y, Colours::white.withAlpha(0.0f), p.x + rc * 0.75f, p.y, true);
+        g.setGradientFill(cg);
+        g.fillEllipse(Rectangle<float>(rc * 1.5f, rc * 1.5f).withCentre(p));
+    }
+    {   /* the skirt's crests rubbed bright where the fingers grip */
+        float a = rnd.nextFloat() * 6.283f, len = 0.8f + rnd.nextFloat() * 1.4f;
+        Path arc;
+        arc.addCentredArc(c.x, c.y, (ro + rb) * 0.5f, (ro + rb) * 0.5f, 0.0f, a, a + len, true);
+        g.setColour(Colours::white.withAlpha(0.06f * used));
+        g.strokePath(arc, PathStrokeType((rb - ro) * 0.7f));
+    }
+    for (int i = 0, n = (int)(6 + 26 * used); i < n; i++) {   /* grime in the ribs, a few dust specks */
+        float a = rnd.nextFloat() * 6.283f, rr = ro + (rb - ro) * (0.15f + 0.8f * rnd.nextFloat());
+        auto p = c.getPointOnCircumference(rr, a);
+        bool dust = rnd.nextFloat() < 0.35f;
+        g.setColour(dust ? Colour(0xffb9b4a8).withAlpha(0.18f + 0.2f * rnd.nextFloat()) : Colours::black.withAlpha(0.35f));
+        float s = 0.5f + rnd.nextFloat() * (dust ? 0.9f : 1.3f);
+        g.fillEllipse(p.x, p.y, s, s);
+    }
+}
+
+/* a key's: its soft-touch worn smooth (a faint shine) in the middle, grime at its foot, now and then a scuff */
+void drawButtonWear(juce::Graphics &g, juce::Rectangle<float> face, bool lit, int seed)
+{
+    using namespace juce;
+    Random rnd(seed * 104729 + 5);
+    const float used = 0.1f + 0.9f * std::pow(rnd.nextFloat(), 1.5f);
+    auto c = face.getCentre().translated((rnd.nextFloat() - 0.5f) * face.getWidth() * 0.25f, (rnd.nextFloat() - 0.4f) * face.getHeight() * 0.2f);
+    float rr = face.getWidth() * (0.28f + 0.15f * rnd.nextFloat());
+    g.setGradientFill(ColourGradient(Colours::white.withAlpha((lit ? 0.06f : 0.09f) * used), c.x, c.y, Colours::white.withAlpha(0.0f), c.x + rr, c.y, true));
+    g.fillEllipse(Rectangle<float>(rr * 2.0f, rr * 1.4f).withCentre(c));
+    g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.0f), 0.0f, face.getBottom() - face.getHeight() * 0.3f, Colours::black.withAlpha(0.18f * used), 0.0f,
+                                     face.getBottom(), false));
+    g.fillRect(face.withTop(face.getBottom() - face.getHeight() * 0.3f).reduced(1.5f, 0.0f));
+    if (rnd.nextFloat() < 0.35f * used + 0.1f) {
+        float x = face.getX() + face.getWidth() * (0.2f + 0.6f * rnd.nextFloat()), y = face.getY() + face.getHeight() * (0.25f + 0.5f * rnd.nextFloat());
+        float len = 2.0f + rnd.nextFloat() * 5.0f, ang = (rnd.nextFloat() - 0.5f) * 1.2f;
+        g.setColour(Colours::white.withAlpha(0.10f + 0.08f * rnd.nextFloat()));
+        g.drawLine(x, y, x + std::cos(ang) * len, y + std::sin(ang) * len, 0.6f);
+    }
+}
+
 } // namespace f5ui
