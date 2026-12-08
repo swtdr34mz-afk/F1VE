@@ -10,6 +10,7 @@ Discord post follow.
 
 - The knobs like the Take 5's, seen a little from the front: matte soft-touch skirts with fine flutes and a notched edge, grey matte caps (no metal), CUTOFF in its smooth black cup, each its own grey with fine grain and a little dust, the studio lamp softly on them; the pointer a grey ridge across the cap and down the skirt
 - Each knob's rubber worn its own way: rubbed to a faint gloss where it's gripped, traces of fingers, dust on the ones left alone
+- The studio lamp on the knobs' rubber as a smooth soft sheen on the side facing it
 
 ## 1.9.0
 - New look after the Take 5's colours, the other way round: black sections on the blue panel

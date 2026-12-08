@@ -215,12 +215,6 @@ void drawKnob(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, bool s
             g.fillRect(p.x, p.y, 0.6f, 0.6f);
         }
     }
-    {
-        Path hi;                                       /* the edge's upper left: the rubber's rounded rim */
-        hi.addCentredArc(G.cs.x, G.cs.y, G.rs * 0.965f, G.rs * 0.965f, 0.0f, -2.6f, -0.4f, true);
-        g.setColour(Colours::white.withAlpha(0.09f));
-        g.strokePath(hi, PathStrokeType(jmax(0.6f, G.rs * 0.03f)));
-    }
     g.setColour(Colours::black.withAlpha(0.8f));
     g.strokePath(sk, PathStrokeType(jmax(0.7f, d * 0.009f)));
 
@@ -860,16 +854,20 @@ void drawKnobWear(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, in
         g.setGradientFill(cg);
         g.fillEllipse(Rectangle<float>(rk * 1.5f, rk * 1.5f).withCentre(p));
     }
-    {   /* the soft-touch rubbed to a faint gloss where the fingers grip: two or three patches, softly edged */
+    {   /* the soft-touch rubbed to a faint gloss where the fingers grip: soft-edged patches, no outline */
+        Graphics::ScopedSaveState st(g);
+        Path ring;
+        ring.addEllipse(Rectangle<float>(rs * 2.0f, rs * 2.0f).withCentre(c));
+        ring.addEllipse(Rectangle<float>(rk * 2.1f, rk * 2.1f).withCentre(cc));
+        ring.setUsingNonZeroWinding(false);
+        g.reduceClipRegion(ring);
         int n = 1 + (int)(used * 2.99f);
         for (int i = 0; i < n; i++) {
-            float a = rnd.nextFloat() * 6.283f, len = 0.5f + rnd.nextFloat() * 1.2f;
-            Path arc;
-            arc.addCentredArc(c.x, c.y, rm, rm, 0.0f, a, a + len, true);
-            for (int k = 0; k < 3; k++) {
-                g.setColour(Colour(0xffc8c4bc).withAlpha((0.025f + 0.05f * used) * (1.0f - 0.25f * (float)k)));
-                g.strokePath(arc, PathStrokeType(band * (0.85f - 0.25f * (float)k), PathStrokeType::curved, PathStrokeType::rounded));
-            }
+            auto p = c.getPointOnCircumference(rm, rnd.nextFloat() * 6.283f);
+            float rr = band * (0.9f + 0.9f * rnd.nextFloat());
+            ColourGradient cg(Colour(0xffcfcac2).withAlpha(0.04f + 0.07f * used), p.x, p.y, Colour(0xffcfcac2).withAlpha(0.0f), p.x + rr, p.y, true);
+            g.setGradientFill(cg);
+            g.fillEllipse(Rectangle<float>(rr * 2.0f, rr * 2.0f).withCentre(p));
         }
     }
     {   /* skin left on the rubber: faint greasy smudges and the odd fingertip's arc of ridges */
@@ -877,7 +875,9 @@ void drawKnobWear(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, in
         for (int i = 0; i < n; i++) {
             auto p = c.getPointOnCircumference(rk + band * (0.2f + 0.7f * rnd.nextFloat()), rnd.nextFloat() * 6.283f);
             float w = band * (0.35f + 0.5f * rnd.nextFloat()), h = w * (0.5f + 0.4f * rnd.nextFloat());
-            g.setColour(Colour(0xffb8aea2).withAlpha(0.04f + 0.06f * rnd.nextFloat()));
+            float al = 0.04f + 0.05f * rnd.nextFloat();
+            ColourGradient sm(Colour(0xffb8aea2).withAlpha(al), p.x, p.y, Colour(0xffb8aea2).withAlpha(0.0f), p.x + w * 0.5f, p.y, true);
+            g.setGradientFill(sm);
             g.fillEllipse(Rectangle<float>(w, h).withCentre(p));
         }
         if (used > 0.45f && rnd.nextFloat() < 0.7f) {
@@ -1024,17 +1024,46 @@ void drawKnobLight(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, f
             g.fillEllipse(p.x, p.y, s, s);
         }
     }
-    /* the rounded edge on the lamp's side: a thin lit rim, brighter the nearer the lamp; the skirt's ribs there too */
+    /* the cap's rounded edge on the lamp's side: a faint soft light */
     const float m = dir + 1.5708f;
     Path rim;
-    rim.addCentredArc(c.x, c.y, rk * 0.94f, rk * 0.94f, 0.0f, m - 0.9f, m + 0.9f, true);
-    g.setColour(Colours::white.withAlpha(0.10f + 0.35f * L));
-    g.strokePath(rim, PathStrokeType(jmax(0.6f, rk * 0.045f), PathStrokeType::curved, PathStrokeType::rounded));
-    Path crest;
-    const float rm = (G.rk + G.rs) * 0.5f;
-    crest.addCentredArc(G.cs.x, G.cs.y, rm, rm, 0.0f, m - 0.7f, m + 0.7f, true);
-    g.setColour(Colours::white.withAlpha(0.03f + 0.10f * L));
-    g.strokePath(crest, PathStrokeType((G.rs - G.rk) * 0.5f, PathStrokeType::curved, PathStrokeType::rounded));
+    rim.addCentredArc(c.x, c.y, rk * 0.95f, rk * 0.95f, 0.0f, m - 0.8f, m + 0.8f, true);
+    g.setColour(Colours::white.withAlpha(0.05f + 0.15f * L));
+    g.strokePath(rim, PathStrokeType(jmax(0.5f, rk * 0.035f), PathStrokeType::curved, PathStrokeType::rounded));
+    /* the lamp on the rubber, worked out point by point: a cone of matte soft-touch - a broad soft sheen on the
+     * slope facing the lamp, strongest halfway down, fading round to the far side's shade; the flutes' channels
+     * stay dark, their crests take the light */
+    const int teeth = G.big ? 24 : 18;
+    const int n = jmax(8, (int)std::ceil(G.rs * 2.0f * 3.0f));
+    Image im(Image::ARGB, n, n, true);
+    {
+        Image::BitmapData bd(im, Image::BitmapData::writeOnly);
+        const float px = 2.0f * G.rs / (float)n;
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++) {
+                float dx = ((float)x + 0.5f) * px - G.rs, dy = ((float)y + 0.5f) * px - G.rs;
+                float rad = std::sqrt(dx * dx + dy * dy);
+                float ex = G.cs.x + dx - G.cc.x, ey = G.cs.y + dy - G.cc.y;
+                float rc = std::sqrt(ex * ex + ey * ey);
+                if (rad > G.rs || rc < G.rk * 1.03f)
+                    continue;
+                float t = jlimit(0.0f, 1.0f, (rc - G.rk) / jmax(0.1f, G.rs - G.rk));
+                float ang = std::atan2(dy, dx), cd = std::cos(ang - dir);
+                float diffuse = 0.5f + 0.5f * cd;
+                float spec = std::pow(jmax(0.0f, cd), 4.0f) * std::pow(std::sin(MathConstants<float>::pi * (0.15f + 0.7f * t)), 1.3f);
+                float groove = std::pow(jmax(0.0f, std::cos((float)teeth * ang)), 14.0f);
+                float lum = L * (0.05f * diffuse + 0.28f * spec) * (1.0f - 0.65f * groove);
+                float dark = 0.16f * (1.0f - diffuse) * (1.0f - 0.4f * t);
+                float edge = jlimit(0.0f, 1.0f, (G.rs - rad) / (G.rs * 0.04f)) * jlimit(0.0f, 1.0f, (rc - G.rk * 1.03f) / (G.rk * 0.06f));
+                if (lum > dark)
+                    bd.setPixelColour(x, y, Colour(0xffdedad4).withAlpha(jmin(1.0f, (lum - dark) * edge)));
+                else
+                    bd.setPixelColour(x, y, Colours::black.withAlpha(jmin(1.0f, (dark - lum) * edge)));
+            }
+    }
+    Graphics::ScopedSaveState st(g);
+    g.reduceClipRegion(serrated(G.cs, G.rs, teeth, G.big ? 0.04f : 0.035f));
+    g.drawImage(im, Rectangle<float>(G.rs * 2.0f, G.rs * 2.0f).withCentre(G.cs), RectanglePlacement::stretchToFit);
 }
 
 } // namespace f5ui
