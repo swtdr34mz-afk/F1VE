@@ -8,6 +8,8 @@ Discord post follow.
 
 ## Unreleased
 
+[minor] Envelope times and the filter cutoff now follow a real Take 5, measured with C0PYC4T: slow attacks and long decays/releases grow like on the hardware, and the cutoff knob sweeps the mid range as the original does
+
 ## 1.7.13
 <!-- no-announce -->
 - Mac installer: the VST3 now goes into /Library/Audio/Plug-Ins/VST3/SWTDR34MZ (same as P0RT4L); an older copy right in VST3 is removed, so the DAW does not list it twice.
