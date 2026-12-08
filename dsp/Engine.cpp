@@ -77,6 +77,28 @@ enum { K_ARP = 1000, K_UNI = 2000, K_SEQ = 3000 };
 constexpr float VOICE_GAIN = 0.30f;           /* a voice's level: a four-note chord of the BASIC PROGRAM about -10 dB RMS */
 
 inline float envSec(float v) { return v <= 0.0f ? 0.0005f : 0.0005f * std::exp2(v * (15.9f / 127.0f)); }   /* 0.5 ms .. 30 s */
+/* the times as the Take 5 takes them: each stage's knob (0..127) to its time constant, from a table measured against
+   a Take 5 with C0PYC4T (EnvCal.h: log2 seconds at 13 knob positions, a curve between them) */
+#include "EnvCal.h"
+inline float envCalSec(int stage, float v)
+{
+    float x = (v < 0.0f ? 0.0f : v > 127.0f ? 127.0f : v) * (12.0f / 127.0f);
+    int i = (int)x;
+    if (i > 11) i = 11;
+    float f = x - (float)i;
+    return std::exp2(ENV_CAL[stage][i] + (ENV_CAL[stage][i + 1] - ENV_CAL[stage][i]) * f);
+}
+/* CUTOFF (0..1023) to octaves over 20 Hz, as a Take 5's knob is: measured with C0PYC4T (F1VE_FKN_1), a cubic in the
+   knob's position; past its ends it goes on straight */
+inline float cutoffOct(float u)
+{
+    auto c = [](float x) { return ((CUT_CAL[0] * x + CUT_CAL[1]) * x + CUT_CAL[2]) * x + CUT_CAL[3]; };
+    auto d = [](float x) { return (3.0f * CUT_CAL[0] * x + 2.0f * CUT_CAL[1]) * x + CUT_CAL[2]; };
+    float x = u * (1.0f / 1023.0f);
+    if (x < 0.0f) return c(0.0f) + d(0.0f) * x;
+    if (x > 1.0f) return c(1.0f) + d(1.0f) * (x - 1.0f);
+    return c(x);
+}
 inline float delaySec(float v) { return v <= 0.5f ? 0.0f : 0.001f * std::exp2(v * (13.3f / 127.0f)); }   /* .. 10 s */
 inline float glideSec(float v) { return 0.0005f * std::exp2(v * (14.3f / 127.0f)); }                    /* .. 10 s */
 inline float fineSemis(float a)                     /* a FINE destination's amount (127 a unit) in semitones */
@@ -972,21 +994,21 @@ void Engine::envChunk(Env &e, int ei, const Voice &v, float *tgt, float *k, int 
     switch (e.st) {
     case ES_ATT: {
         float mt = v.dst[MD_ENV1_ATT + ei];
-        float T = envSec(clampf((float)Q[1] + mt, 0.0f, 127.0f)) * tsc;
+        float T = envCalSec(0, clampf((float)Q[1] + mt, 0.0f, 127.0f)) * tsc;
         *tgt = 1.3f;                             /* (an analog curve: charging toward past the top) */
         *k = 1.0f - std::exp(-1.609f / (T * sr));
         *mode = 2;
         break;
     }
     case ES_DEC: {
-        float T = envSec(clampf((float)Q[2] + v.dst[MD_ENV1_DEC + ei], 0.0f, 127.0f)) * tsc;
+        float T = envCalSec(1, clampf((float)Q[2] + v.dst[MD_ENV1_DEC + ei], 0.0f, 127.0f)) * tsc;
         *tgt = sus;
         *k = 1.0f - std::exp(-4.6f / (T * sr));
         *mode = 1;
         break;
     }
     case ES_REL: {
-        float T = envSec(clampf((float)Q[4] + v.dst[MD_ENV1_REL + ei], 0.0f, 127.0f)) * tsc;
+        float T = envCalSec(2, clampf((float)Q[4] + v.dst[MD_ENV1_REL + ei], 0.0f, 127.0f)) * tsc;
         *tgt = 0.0f;
         *k = 1.0f - std::exp(-4.6f / (T * sr));
         *mode = 1;
@@ -1081,7 +1103,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     if ((routing == ER_FILTER_AMP && P[P_E1_VEL]) || (routing != ER_FILTER_AMP && P[P_E2_VEL]))
         famt *= 0.12f + 0.88f * v.vel;
     float cutU = (float)P[P_CUTOFF] + d[MD_CUTOFF] * (1023.0f / 127.0f);
-    float oct0 = cutU * (10.3f / 1023.0f) + ((float)P[P_KEYAMT] / 127.0f) * (v.p1 - 60.0f) / 12.0f + vint * v.vt[2] * 0.22f +
+    float oct0 = cutoffOct(cutU) + ((float)P[P_KEYAMT] / 127.0f) * (v.p1 - 60.0f) / 12.0f + vint * v.vt[2] * 0.22f +
                  spr * S_COL[v.idx] * (1.0f / 12.0f);
     float envOct = famt / 127.0f * 9.0f;
     float reso = clampf((float)P[P_RESO] + d[MD_RESO], 0.0f, 127.0f) / 127.0f;

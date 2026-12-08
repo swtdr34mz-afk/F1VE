@@ -455,14 +455,14 @@ int main(int argc, char **argv)
             e.setProgram(FACTORY[(k + 1) % N]);
             go(2400);
             e.noteOff(60); e.noteOff(64);
-            go(48000 * 12);
+            go(48000 * 20);
             int a = e.voicesSounding();
             e.panic(); go(256);
             e.setProgram(FACTORY[(k + 1) % N]);
             e.noteOn(60, 0.8f); e.noteOn(64, 0.8f);
             go(7200);
             e.noteOff(60); e.noteOff(64);
-            go(48000 * 12);
+            go(48000 * 20);
             int b = e.voicesSounding();
             CHECK(a <= b, "patch %d -> %d while keys are held: %d voices still sound (%d without the change)", k, (k + 1) % N, a, b);
         }
