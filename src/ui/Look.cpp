@@ -95,13 +95,28 @@ static KGeo knobGeo(juce::Rectangle<float> r, KnobKind kind)
         k.cs = k.c.translated(0.0f, k.rb * 0.035f);
         k.rk = k.rb * 0.50f;
         k.cc = k.c.translated(0.0f, k.rb * 0.065f);
-    } else {
+    } else {   /* (the photo's knob: its foot round the middle, the cap up and to the left, as the camera saw it) */
         k.rs = k.rb;
         k.cs = k.c;
-        k.rk = k.rb * 0.58f;
-        k.cc = k.c.translated(0.0f, k.rb * 0.07f);
+        k.rk = k.rb * 0.502f;
+        k.cc = k.c.translated(-k.rb * 0.261f, -k.rb * 0.183f);
     }
     return k;
+}
+/* the small knobs are a photo of a real Take 5's knob (res/knob-take5.png, cut out): its foot circle and cap in the
+ * picture's fractions, so the drawn pointer and the wear sit where the photo's cap and skirt are */
+static constexpr float SPR_FX = 0.5149f, SPR_FY = 0.4882f, SPR_R = 0.46f;
+static juce::Image knobPhoto() { return juce::ImageCache::getFromMemory(BinaryData::knobtake5_png, BinaryData::knobtake5_pngSize); }
+static juce::Rectangle<float> photoRect(const KGeo &G)
+{
+    const float W = G.rb / SPR_R;
+    return {G.c.x - SPR_FX * W, G.c.y - SPR_FY * W, W, W};
+}
+static void clipToPhoto(juce::Graphics &g, const KGeo &G)
+{
+    auto img = knobPhoto();
+    auto rr = photoRect(G);
+    g.reduceClipRegion(img, juce::AffineTransform::scale(rr.getWidth() / (float)img.getWidth()).translated(rr.getX(), rr.getY()));
 }
 /* the knurled skirt's outline: round, a narrow notch where each flute reaches the edge */
 static juce::Path serrated(juce::Point<float> c, float r, int teeth, float depth, float sharp = 6.0f)
@@ -158,6 +173,11 @@ void drawKnob(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, bool s
     }
     const KGeo G = knobGeo(r, kind);
     juce::ignoreUnused(ro);
+    if (!big) {
+        g.setOpacity(1.0f);
+        g.drawImage(knobPhoto(), photoRect(G), RectanglePlacement::stretchToFit);
+        return;
+    }
     if (big) {   /* CUTOFF's dish: a smooth black cup round the knob, its far wall in shade, its near wall catching light */
         auto dish = Rectangle<float>(rb * 2.0f, rb * 2.0f).withCentre(c);
         g.setColour(Colour(0xff050506));
@@ -262,15 +282,28 @@ void drawKnobPointer(juce::Graphics &g, juce::Rectangle<float> r, float pos, Kno
     const float d = jmin(r.getWidth(), r.getHeight());
     const KGeo G = knobGeo(r, kind);
     const float ang = A0 + jlimit(0.0f, 1.0f, pos) * (A1 - A0);
-    /* the grey line moulded down the skirt, from the cap's edge to the skirt's (bending as the cap stands up) */
-    auto p0 = G.cc.getPointOnCircumference(G.rk * 0.97f, ang), p1 = G.cs.getPointOnCircumference(G.rs * 0.95f, ang);
-    const float ws = jmax(1.5f, d * (G.big ? 0.03f : 0.044f));
-    g.setColour(Colours::black.withAlpha(0.55f));
-    g.drawLine(Line<float>(p0, p1).withShortenedStart(-0.5f), ws + jmax(0.9f, d * 0.02f));
-    g.setColour(Colour(0xffa9abae));
-    g.drawLine({p0, p1}, ws);
+    /* the grey line moulded down the skirt: on the photo's knobs straight on across the crown, then down the part of
+     * the cone the eye can see (beyond the crown); on CUTOFF from the cap's edge to the skirt's */
+    const float ws = jmax(1.5f, d * (G.big ? 0.03f : 0.04f));
+    auto stripe = [&](Point<float> a0, Point<float> a1) {
+        g.setColour(Colours::black.withAlpha(0.5f));
+        g.drawLine(Line<float>(a0, a1), ws + jmax(0.8f, d * 0.016f));
+        g.setColour(Colour(0xffa4a6a9));
+        g.drawLine({a0, a1}, ws);
+    };
+    if (G.big)
+        stripe(G.cc.getPointOnCircumference(G.rk * 0.97f, ang), G.cs.getPointOnCircumference(G.rs * 0.95f, ang));
+    else {
+        const float rcr = G.rb * 0.776f;
+        auto e = G.cc.getPointOnCircumference(rcr * 0.97f, ang), f = G.cs.getPointOnCircumference(G.rs * 0.96f, ang);
+        stripe(G.cc.getPointOnCircumference(G.rk * 0.97f, ang), e);
+        auto v = f - e;                                /* (only where the cone shows, running down it) */
+        float len = v.getDistanceFromOrigin();
+        if (f.getDistanceFrom(G.cc) > rcr * 1.04f && len > 0.0f && (v.x * std::sin(ang) - v.y * std::cos(ang)) > 0.85f * len)
+            stripe(e, f);
+    }
     /* and its ridge across the cap, from near the middle to the edge: same grey, a soft shadow below it */
-    auto q0 = G.cc.getPointOnCircumference(G.rk * 0.38f, ang), q1 = G.cc.getPointOnCircumference(G.rk * 1.0f, ang);
+    auto q0 = G.cc.getPointOnCircumference(G.rk * (G.big ? 0.38f : 0.12f), ang), q1 = G.cc.getPointOnCircumference(G.rk * 1.0f, ang);
     const float w = jmax(1.3f, d * (G.big ? 0.028f : 0.04f));
     g.setColour(Colours::black.withAlpha(0.30f));
     g.drawLine(Line<float>(q0.translated(0.5f, 0.9f), q1.translated(0.5f, 0.9f)), w);
@@ -856,6 +889,9 @@ void drawKnobWear(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, in
     const float rs = G.rs, rk = G.rk, band = rs - rk, rm = (rs + rk) * 0.5f;
     /* how much this one is turned: most a little, a few a lot (the ones every patch reaches for) */
     const float used = 0.05f + 0.95f * std::pow(rnd.nextFloat(), 1.6f);
+    Graphics::ScopedSaveState clipSt(g);
+    if (!G.big)
+        clipToPhoto(g, G);
     const float dusty = (1.0f - used) * (0.4f + 0.6f * rnd.nextFloat());   /* the ones left alone gather dust */
     {   /* the thumb's shine on the cap */
         float a = rnd.nextFloat() * 6.283f;
@@ -902,7 +938,7 @@ void drawKnobWear(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, in
             }
         }
     }
-    for (int i = 0, n = (int)(4 + 22 * used + 20 * dusty); i < n; i++) {   /* grime in the flutes, dust on top */
+    for (int i = 0, n = (int)((4 + 22 * used + 20 * dusty) * (G.big ? 1.0f : 0.3f)); i < n; i++) {   /* grime in the flutes, dust on top */
         float a = rnd.nextFloat() * 6.283f, rr = rk * 1.05f + band * (0.1f + 0.85f * rnd.nextFloat());
         auto p = c.getPointOnCircumference(rr, a);
         bool dust = rnd.nextFloat() < 0.3f + 0.5f * dusty;
@@ -989,6 +1025,26 @@ void drawKnobLight(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, f
     const KGeo G = knobGeo(r, kind);
     const Point<float> c = G.cc;
     const float rk = G.rk;
+    if (!G.big) {   /* the photo has its own rubber and light: only this knob's own grey, the lamp's strength here, dust */
+        const float lx = (fx - 0.02f) / 0.75f, ly = (fy - 0.40f) / 1.1f;
+        const float L = std::exp(-(lx * lx + ly * ly));
+        Graphics::ScopedSaveState st(g);
+        clipToPhoto(g, G);
+        auto rr = photoRect(G);
+        float t = rnd.nextFloat() - 0.5f;
+        g.setColour((t > 0 ? Colour(0xfff2ece4) : Colour(0xff0a0c10)).withAlpha(std::fabs(t) * 0.10f));
+        g.fillRect(rr);
+        auto p = c.translated(-G.rb * 0.5f, -G.rb * 0.4f);   /* the lamp: a soft lift on the side toward it */
+        g.setGradientFill(ColourGradient(Colours::white.withAlpha(0.03f + 0.09f * L), p.x, p.y, Colours::white.withAlpha(0.0f), p.x + G.rb * 1.6f, p.y, true));
+        g.fillRect(rr);
+        for (int i = 0, n = rnd.nextInt(3); i < n; i++) {
+            auto q = G.c.getPointOnCircumference(G.rb * std::sqrt(rnd.nextFloat()), rnd.nextFloat() * 6.2832f);
+            float sz = 0.4f + rnd.nextFloat() * 0.7f;
+            g.setColour(Colour(0xffe2ddd3).withAlpha(0.2f + 0.3f * rnd.nextFloat()));
+            g.fillEllipse(q.x, q.y, sz, sz);
+        }
+        return;
+    }
     auto cap = Rectangle<float>(rk * 2.0f, rk * 2.0f).withCentre(c);
     /* the lamp's strength here (the panel mirror's lobe, a little wider: the caps stand up into it) */
     const float lx = (fx - 0.02f) / 0.75f, ly = (fy - 0.40f) / 1.1f;
