@@ -91,9 +91,9 @@ static KGeo knobGeo(juce::Rectangle<float> r, KnobKind kind)
     k.c = r.getCentre();
     k.rb = R * (k.big ? 0.66f : 0.70f);
     if (k.big) {
-        k.rs = k.rb * 0.64f;
-        k.cs = k.c.translated(0.0f, k.rb * 0.035f);
-        k.rk = k.rs * 0.5026f;
+        k.rs = k.rb * 0.70f;                           /* (from the photo of CUTOFF from above: the knob on its bell) */
+        k.cs = k.c.translated(-k.rb * 0.006f, -k.rb * 0.088f);
+        k.rk = k.rb * 0.528f;
         k.cc = k.cs;
     } else {   /* (the photo's knob, turned into a view from straight above: cap, crown and foot round one middle) */
         k.rs = k.rb;
@@ -107,14 +107,20 @@ static KGeo knobGeo(juce::Rectangle<float> r, KnobKind kind)
  * picture's fractions, so the drawn pointer and the wear sit where the photo's cap and skirt are */
 static constexpr float SPR_FX = 0.5f, SPR_FY = 0.5f, SPR_R = 0.4776f;
 static juce::Image knobPhoto() { return juce::ImageCache::getFromMemory(BinaryData::knobtake5_png, BinaryData::knobtake5_pngSize); }
+static juce::Image cutoffPhoto() { return juce::ImageCache::getFromMemory(BinaryData::cutofftake5_png, BinaryData::cutofftake5_pngSize); }
+static juce::Image photoOf(const KGeo &G) { return G.big ? cutoffPhoto() : knobPhoto(); }
 static juce::Rectangle<float> photoRect(const KGeo &G)
 {
+    if (G.big) {   /* CUTOFF: its photo's bell (radius 0.4932 of the picture) on the dish's circle */
+        const float W = G.rb / 0.4932f;
+        return {G.c.x - 0.5007f * W, G.c.y - 0.5007f * W, W, W};
+    }
     const float W = G.rs / SPR_R;
     return {G.cs.x - SPR_FX * W, G.cs.y - SPR_FY * W, W, W};
 }
 static void clipToPhoto(juce::Graphics &g, const KGeo &G)
 {
-    auto img = knobPhoto();
+    auto img = photoOf(G);
     auto rr = photoRect(G);
     g.reduceClipRegion(img, juce::AffineTransform::scale(rr.getWidth() / (float)img.getWidth()).translated(rr.getX(), rr.getY()));
 }
@@ -178,7 +184,12 @@ void drawKnob(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, bool s
         g.drawImage(knobPhoto(), photoRect(G), RectanglePlacement::stretchToFit);
         return;
     }
-    const bool photoCutoff = true;   /* CUTOFF: the same photographed knob, larger, in its cup */
+    if (big) {   /* CUTOFF: a photo of the real one from above, knob and bell, the pointer retouched out */
+        g.setOpacity(1.0f);
+        g.drawImage(cutoffPhoto(), photoRect(G), RectanglePlacement::stretchToFit);
+        return;
+    }
+    const bool photoCutoff = true;
     if (big) {   /* CUTOFF's dish: a smooth black cup round the knob, its far wall in shade, its near wall catching light */
         auto dish = Rectangle<float>(rb * 2.0f, rb * 2.0f).withCentre(c);
         /* worked out point by point: a rounded lip (a quarter torus) running down into a smooth cup - the lamp at the
@@ -320,8 +331,8 @@ void drawKnobPointer(juce::Graphics &g, juce::Rectangle<float> r, float pos, Kno
         g.setColour(Colour(0xffa4a6a9));
         g.drawLine({a0, a1}, ws);
     };
-    if (G.big)
-        stripe(G.cc.getPointOnCircumference(G.rk * 0.97f, ang), G.cs.getPointOnCircumference(G.rs * 0.95f, ang));
+    if (G.big)   /* (on CUTOFF it runs on down the knob's side, out across the bell) */
+        stripe(G.cc.getPointOnCircumference(G.rk * 0.97f, ang), G.cc.getPointOnCircumference(G.rb * 0.86f, ang));
     else
         stripe(G.cc.getPointOnCircumference(G.rk * 0.97f, ang), G.cs.getPointOnCircumference(G.rs * 0.96f, ang));
     /* and its ridge across the cap, from near the middle to the edge: same grey, a soft shadow below it */

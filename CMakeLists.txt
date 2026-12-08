@@ -68,6 +68,7 @@ juce_add_binary_data(Fake5Data SOURCES
     fonts/AnonymousPro-Bold.ttf
     res/swtdr34mz-tag.png
     res/knob-take5.png
+    res/cutoff-take5.png
     swtd-hw/synths/sequential-take-5.json)
 
 target_sources(Fake5 PRIVATE
