@@ -110,41 +110,96 @@ void drawKnob(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, bool s
         g.setColour(Colours::black.withAlpha(0.13f - 0.018f * (float)i));
         g.fillEllipse(Rectangle<float>(s * 2.0f, s * 2.0f).withCentre(c.translated(rb * (0.04f + 0.02f * (float)i), rb * (0.08f + 0.035f * (float)i))));
     }
-    /* the skirt: black, knurled, its ribs catching the light toward the upper left */
     auto foot = Rectangle<float>(rb * 2.0f, rb * 2.0f).withCentre(c);
-    g.setColour(Colour(0xff040405));
-    g.fillEllipse(foot);
-    {
+    const float rk0 = rb * (big ? 0.60f : 0.58f);      /* (the cap's radius) */
+    if (big) {   /* CUTOFF's skirt: black, finely knurled */
+        g.setColour(Colour(0xff040405));
+        g.fillEllipse(foot);
         ColourGradient cg(Colour(0xff26272a), c.x - rb * 0.7f, c.y - rb * 0.8f, Colour(0xff060607), c.x + rb * 0.6f, c.y + rb * 0.8f, false);
         g.setGradientFill(cg);
         g.fillEllipse(foot.reduced(rb * 0.03f));
-    }
-    const int ribs = big ? 64 : 44;
-    for (int i = 0; i < ribs; i++) {
-        float a = MathConstants<float>::twoPi * (float)i / (float)ribs;
-        float lit = 0.5f + 0.5f * std::cos(a + 2.35f);
-        auto q0 = c.getPointOnCircumference(ro * 1.04f, a), q1 = c.getPointOnCircumference(rb * 0.985f, a);
-        g.setColour(Colours::black.withAlpha(0.55f));
-        g.drawLine(Line<float>(q0, q1), jmax(0.9f, d * 0.016f));
-        auto off = c.getPointOnCircumference(jmax(0.5f, d * 0.006f), a + 1.5708f) - c;
-        g.setColour(Colours::white.withAlpha(0.03f + 0.17f * lit * lit));
-        g.drawLine(Line<float>(q0 + off, q1 + off), jmax(0.6f, d * 0.009f));
-    }
-    {   /* the skirt's top edge: a bevel, light above, dark below */
-        Path hi;
-        hi.addCentredArc(c.x, c.y, rb * 0.985f, rb * 0.985f, 0.0f, -2.6f, -0.3f, true);
-        g.setColour(Colours::white.withAlpha(0.16f));
-        g.strokePath(hi, PathStrokeType(jmax(0.7f, d * 0.012f)));
+        for (int i = 0; i < 64; i++) {
+            float a = MathConstants<float>::twoPi * (float)i / 64.0f;
+            float lit = 0.5f + 0.5f * std::cos(a + 2.35f);
+            auto q0 = c.getPointOnCircumference(ro * 1.04f, a), q1 = c.getPointOnCircumference(rb * 0.985f, a);
+            g.setColour(Colours::black.withAlpha(0.55f));
+            g.drawLine(Line<float>(q0, q1), jmax(0.9f, d * 0.016f));
+            auto off = c.getPointOnCircumference(jmax(0.5f, d * 0.006f), a + 1.5708f) - c;
+            g.setColour(Colours::white.withAlpha(0.03f + 0.17f * lit * lit));
+            g.drawLine(Line<float>(q0 + off, q1 + off), jmax(0.6f, d * 0.009f));
+        }
+    } else {
+        /* the Take 5's skirt: soft-touch rubber, matte charcoal, a cone seen from above - a few broad shallow flutes
+         * running down it, its top a scalloped lip round the cap; no shine, the light only shading its slopes */
+        g.setColour(Colour(0xff0e0e10));
+        g.fillEllipse(foot);
+        {
+            ColourGradient cg(Colour(0xff434448), c.x - rb * 0.75f, c.y - rb * 0.85f, Colour(0xff17181a), c.x + rb * 0.7f, c.y + rb * 0.85f, false);
+            g.setGradientFill(cg);
+            g.fillEllipse(foot.reduced(rb * 0.02f));
+            /* the cone: its foot turning away from the eye, darker toward the panel */
+            ColourGradient cone(Colours::transparentBlack, c.x, c.y, Colours::black.withAlpha(0.45f), c.x + rb, c.y, true);
+            cone.addColour(rk0 / rb, Colours::transparentBlack);
+            g.setGradientFill(cone);
+            g.fillEllipse(foot);
+        }
+        const int flutes = 14;
+        for (int i = 0; i < flutes; i++) {
+            float a = MathConstants<float>::twoPi * ((float)i + 0.5f) / (float)flutes;
+            float lit = 0.5f + 0.5f * std::cos(a + 2.35f);
+            auto q0 = c.getPointOnCircumference(rk0 * 1.06f, a), q1 = c.getPointOnCircumference(rb * 0.93f, a);
+            /* the groove: a soft dark channel, wider at the foot as the cone widens */
+            Path gr;
+            auto n = c.getPointOnCircumference(1.0f, a + 1.5708f) - c;
+            float w0 = d * 0.008f, w1 = d * 0.018f;
+            gr.startNewSubPath(q0 + n * w0);
+            gr.lineTo(q1 + n * w1);
+            gr.lineTo(q1 - n * w1);
+            gr.lineTo(q0 - n * w0);
+            gr.closeSubPath();
+            g.setColour(Colours::black.withAlpha(0.42f));
+            g.fillPath(gr);
+            /* its edge on the light's side: the rubber's rounded crest, only a faint grey */
+            g.setColour(Colour(0xff5a5c60).withAlpha(0.10f + 0.25f * lit * lit));
+            g.drawLine(Line<float>(q0 + n * (w0 + 0.5f), q1 + n * (w1 + 0.6f)), jmax(0.5f, d * 0.008f));
+        }
+        {
+            Random grain(7);                           /* the soft-touch finish's fine tooth */
+            for (int i = 0; i < (int)(rb * rb * 0.6f); i++) {
+                auto p = c.getPointOnCircumference(rk0 + (rb - rk0) * grain.nextFloat(), grain.nextFloat() * 6.2832f);
+                g.setColour((grain.nextBool() ? Colours::white : Colours::black).withAlpha(0.03f));
+                g.fillRect(p.x, p.y, 0.6f, 0.6f);
+            }
+        }
     }
     g.setColour(Colours::black.withAlpha(0.8f));
     g.drawEllipse(foot, jmax(0.8f, d * 0.01f));
 
     /* the cap: the Take 5's light grey insert, matte plastic, flat, set into the skirt's top (its edge in shadow at
      * the upper left, catching a little light at the lower right); no metal, no shine */
-    const float rk = rb * (big ? 0.60f : 0.66f);
+    const float rk = rb * (big ? 0.60f : 0.58f);
     auto cap = Rectangle<float>(rk * 2.0f, rk * 2.0f).withCentre(c);
-    g.setColour(Colour(0xff020203));                   /* the skirt's top lip round it */
-    g.fillEllipse(cap.expanded(rk * 0.07f));
+    if (big) {
+        g.setColour(Colour(0xff020203));               /* the skirt's top lip round it */
+        g.fillEllipse(cap.expanded(rk * 0.07f));
+    } else {   /* the lip: scalloped, a notch where each flute meets the top, its upper left catching the light */
+        Path lip;
+        for (int i = 0; i <= 140; i++) {
+            float a = MathConstants<float>::twoPi * (float)i / 140.0f;
+            float k = std::pow(jmax(0.0f, std::cos(14.0f * a - MathConstants<float>::pi)), 8.0f);
+            float rr = rk * (1.12f - 0.05f * k);
+            auto p = c.getPointOnCircumference(rr, a);
+            if (i == 0) lip.startNewSubPath(p); else lip.lineTo(p);
+        }
+        lip.closeSubPath();
+        ColourGradient lg(Colour(0xff44464a), c.x - rk, c.y - rk, Colour(0xff17181a), c.x + rk, c.y + rk, false);
+        g.setGradientFill(lg);
+        g.fillPath(lip);
+        g.setColour(Colours::black.withAlpha(0.6f));
+        g.strokePath(lip, PathStrokeType(jmax(0.5f, rk * 0.025f)));
+        g.setColour(Colour(0xff0c0c0e));               /* the seat the cap sits in */
+        g.fillEllipse(cap.expanded(rk * 0.025f));
+    }
     {
         ColourGradient cg(Colour(0xff9fa1a4), c.x - rk * 0.6f, c.y - rk * 0.7f, Colour(0xff7e8083), c.x + rk * 0.7f, c.y + rk * 0.8f, false);
         g.setGradientFill(cg);
@@ -174,7 +229,7 @@ void drawKnobPointer(juce::Graphics &g, juce::Rectangle<float> r, float pos, Kno
     const float rb = R * (big ? 0.66f : 0.70f), ro = rb * (big ? 0.58f : 0.64f), rc = ro * 0.86f;
     const Point<float> c = r.getCentre();
     const float ang = A0 + jlimit(0.0f, 1.0f, pos) * (A1 - A0);
-    const float rk = rb * (big ? 0.60f : 0.66f);
+    const float rk = rb * (big ? 0.60f : 0.58f);
     juce::ignoreUnused(rc);
     /* the grey line moulded down the skirt */
     auto p0 = c.getPointOnCircumference(rk * 0.99f, ang), p1 = c.getPointOnCircumference(rb * 0.96f, ang);
@@ -856,7 +911,7 @@ void drawKnobLight(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, f
     const float d = jmin(r.getWidth(), r.getHeight()), R = d * 0.5f;
     const Point<float> c = r.getCentre();
     const bool big = kind == KnobKind::big;
-    const float rb = R * (big ? 0.66f : 0.70f), rk = rb * (big ? 0.60f : 0.66f);
+    const float rb = R * (big ? 0.66f : 0.70f), rk = rb * (big ? 0.60f : 0.58f);
     auto cap = Rectangle<float>(rk * 2.0f, rk * 2.0f).withCentre(c);
     /* the lamp's strength here (the panel mirror's lobe, a little wider: the caps stand up into it) */
     const float lx = (fx - 0.02f) / 0.75f, ly = (fy - 0.40f) / 1.1f;
