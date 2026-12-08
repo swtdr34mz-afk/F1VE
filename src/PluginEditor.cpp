@@ -103,6 +103,9 @@ public:
             bg.addTransform(juce::AffineTransform::scale(sc));
             drawKnob(bg, r, shownKind, true);
             drawKnobWear(bg, r, shownKind, getX() * 31 + getY() * 17);
+            if (auto *pa = getParentComponent())
+                drawKnobLight(bg, r, shownKind, (float)getBounds().getCentreX() / (float)juce::jmax(1, pa->getWidth()),
+                              (float)getBounds().getCentreY() / (float)juce::jmax(1, pa->getHeight()), getX() * 13 + getY() * 7);
         }
         g.drawImage(body, r, juce::RectanglePlacement::stretchToFit);
         drawKnobPointer(g, r, shownPos, shownKind);
@@ -1227,6 +1230,7 @@ constexpr float LX = 96;                         /* the left column */
 constexpr float LV1 = 325, LV2 = 414, LV3 = 503;  /* its lower three: VINTAGE, VOICE SPREAD, GLIDE */
 constexpr float ENVX[5] = {1236, 1336, 1436, 1536, 1636};
 constexpr float ENV_VEL = 1730;
+constexpr float FXR1 = R1 - 8;               /* the EFFECT row: a little higher, its names clear of the REVERB line */
 constexpr float FXX[6] = {1314, 1402, 1490, 1578, 1666, 1752};
 constexpr float PROG0 = 896, PROGD = 41.5f;      /* PROGRAM SELECT */
 } // namespace L
@@ -1438,12 +1442,12 @@ void Panel::build()
     }
     /* EFFECT, REVERB */
     {
-        button(FXX[0], R1 + 15, toggle(P_FX_ON), isOn(P_FX_ON))->param = P(P_FX_ON);
-        enc(FXX[1], R1, P_FX_TYPE);
-        knob(FXX[2], R1, P_FX_TIME);
-        knob(FXX[3], R1, P_FX_MIX);
-        knob(FXX[4], R1, P_FX_MISC);
-        button(FXX[5], R1 - 26, toggle(P_FX_SYNC), isOn(P_FX_SYNC))->param = P(P_FX_SYNC);
+        button(FXX[0], FXR1 + 15, toggle(P_FX_ON), isOn(P_FX_ON))->param = P(P_FX_ON);
+        enc(FXX[1], FXR1, P_FX_TYPE);
+        knob(FXX[2], FXR1, P_FX_TIME);
+        knob(FXX[3], FXR1, P_FX_MIX);
+        knob(FXX[4], FXR1, P_FX_MISC);
+        button(FXX[5], FXR1 - 26, toggle(P_FX_SYNC), isOn(P_FX_SYNC))->param = P(P_FX_SYNC);
         button(FXX[0], R2 + 15, toggle(P_REV_ON), isOn(P_REV_ON))->param = P(P_REV_ON);
         knob(FXX[1], R2, P_REV_MIX);
         knob(FXX[2], R2, P_REV_DAMP);
@@ -1756,12 +1760,12 @@ void Panel::paintBackgroundRaw(juce::Graphics &g, float sc)
     }
     /* EFFECT, REVERB: the line between with REVERB in it */
     title(1531, 30, "EFFECT");
-    underB(FXX[0], R1 + 15, "ON");
-    under(FXX[1], R1, "TYPE");
-    under(FXX[2], R1, "TIME");
-    under(FXX[3], R1, "DEPTH/MIX");
-    under(FXX[4], R1, "FBACK/MISC");
-    underB(FXX[5], R1 - 26, "CLK SYNC");
+    underB(FXX[0], FXR1 + 15, "ON");
+    under(FXX[1], FXR1, "TYPE");
+    under(FXX[2], FXR1, "TIME");
+    under(FXX[3], FXR1, "DEPTH/MIX");
+    under(FXX[4], FXR1, "FBACK/MISC");
+    underB(FXX[5], FXR1 - 26, "CLK SYNC");
     {
         float y = 160.0f;
         auto f = font(Face::title, 13.5f).withExtraKerningFactor(0.06f);

@@ -51,6 +51,7 @@ void drawButton(juce::Graphics &, juce::Rectangle<float> r, bool lit, bool down,
 /* a small round LED */
 void drawLed(juce::Graphics &, juce::Point<float> c, float size, float level);
 juce::Image makeSheen(int w, int h, float density);   /* the lamp's reflection in the coat: a white layer with its alpha */
+void drawKnobLight(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, float fx, float fy, int seed);
 void drawKnobWear(juce::Graphics &, juce::Rectangle<float> r, KnobKind kind, int seed);     /* (each knob its own) */
 void drawButtonWear(juce::Graphics &, juce::Rectangle<float> face, bool lit, int seed);
 /* the program display: three red seven-segment digits (and their points) */
