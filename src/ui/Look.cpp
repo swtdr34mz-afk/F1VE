@@ -91,14 +91,14 @@ static KGeo knobGeo(juce::Rectangle<float> r, KnobKind kind)
     k.c = r.getCentre();
     k.rb = R * (k.big ? 0.66f : 0.70f);
     if (k.big) {
-        k.rs = k.rb * 0.70f;
+        k.rs = k.rb * 0.76f;
         k.cs = k.c.translated(0.0f, k.rb * 0.035f);
-        k.rk = k.rb * 0.46f;
+        k.rk = k.rb * 0.50f;
         k.cc = k.c.translated(0.0f, k.rb * 0.065f);
     } else {
         k.rs = k.rb;
         k.cs = k.c;
-        k.rk = k.rb * 0.64f;
+        k.rk = k.rb * 0.58f;
         k.cc = k.c.translated(0.0f, k.rb * 0.07f);
     }
     return k;
@@ -179,8 +179,8 @@ void drawKnob(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, bool s
     }
     /* the skirt: soft-touch rubber, matte charcoal, a cone seen from above - broad flutes running down it, a notch
      * where each meets the edge; no shine, the light only shading its slopes */
-    const int teeth = big ? 24 : 18;
-    Path sk = serrated(G.cs, G.rs, teeth, big ? 0.04f : 0.035f);
+    const int teeth = big ? 30 : 24;
+    Path sk = serrated(G.cs, G.rs, teeth, big ? 0.025f : 0.025f);
     {
         ColourGradient cg(Colour(0xff434448), G.cs.x - G.rs * 0.75f, G.cs.y - G.rs * 0.85f, Colour(0xff17181a), G.cs.x + G.rs * 0.7f, G.cs.y + G.rs * 0.85f, false);
         g.setGradientFill(cg);
@@ -193,16 +193,16 @@ void drawKnob(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, bool s
     for (int i = 0; i < teeth; i++) {
         float a = MathConstants<float>::twoPi * (float)i / (float)teeth;
         float lit = 0.5f + 0.5f * std::cos(a + 2.35f);
-        auto q0 = G.cc.getPointOnCircumference(G.rk * 1.05f, a), q1 = G.cs.getPointOnCircumference(G.rs * 0.95f, a);
+        auto q0 = G.cc.getPointOnCircumference(G.rk * 1.2f, a), q1 = G.cs.getPointOnCircumference(G.rs * 0.95f, a);
         auto n = Point<float>(std::cos(a + 1.5708f), std::sin(a + 1.5708f));
-        float w0 = d * (big ? 0.005f : 0.008f), w1 = d * (big ? 0.011f : 0.018f);
+        float w0 = d * 0.003f, w1 = d * (big ? 0.006f : 0.008f);
         Path gr;
         gr.startNewSubPath(q0 + n * w0);
         gr.lineTo(q1 + n * w1);
         gr.lineTo(q1 - n * w1);
         gr.lineTo(q0 - n * w0);
         gr.closeSubPath();
-        g.setColour(Colours::black.withAlpha(0.30f));
+        g.setColour(Colours::black.withAlpha(0.6f));
         g.fillPath(gr);
         g.setColour(Colour(0xff5c5e62).withAlpha(0.06f + 0.16f * lit * lit));
         g.drawLine(Line<float>(q0 + n * (w0 + 0.5f), q1 + n * (w1 + 0.6f)), jmax(0.5f, d * 0.008f));
@@ -223,12 +223,22 @@ void drawKnob(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, bool s
     const float rk = G.rk;
     const Point<float> cc = G.cc;
     auto cap = Rectangle<float>(rk * 2.0f, rk * 2.0f).withCentre(cc);
+    {   /* the crown: the skirt's flat top round the cap, its edge notched where each flute ends */
+        Path cr = serrated(cc, rk * 1.2f, teeth, 0.08f);
+        ColourGradient cg(Colour(0xff38393d), cc.x - rk, cc.y - rk, Colour(0xff1c1d1f), cc.x + rk, cc.y + rk, false);
+        g.setGradientFill(cg);
+        g.fillPath(cr);
+        g.setColour(Colours::black.withAlpha(0.55f));
+        g.strokePath(cr, PathStrokeType(jmax(0.5f, rk * 0.025f)));
+    }
     g.setColour(Colour(0xff0c0c0e));                   /* the seat it sits in */
-    g.fillEllipse(cap.expanded(rk * 0.045f));
+    g.fillEllipse(cap.expanded(rk * 0.03f));
     {
         ColourGradient cg(Colour(0xff9fa1a4), cc.x - rk * 0.6f, cc.y - rk * 0.7f, Colour(0xff7e8083), cc.x + rk * 0.7f, cc.y + rk * 0.8f, false);
         g.setGradientFill(cg);
         g.fillEllipse(cap);
+        g.setColour(Colours::white.withAlpha(0.09f));  /* its chamfered edge, a shade lighter */
+        g.drawEllipse(cap.reduced(rk * 0.05f), jmax(0.6f, rk * 0.07f));
     }
     {
         Path in;
@@ -260,7 +270,7 @@ void drawKnobPointer(juce::Graphics &g, juce::Rectangle<float> r, float pos, Kno
     g.setColour(Colour(0xffa9abae));
     g.drawLine({p0, p1}, ws);
     /* and its ridge across the cap, from near the middle to the edge: same grey, a soft shadow below it */
-    auto q0 = G.cc.getPointOnCircumference(G.rk * 0.12f, ang), q1 = G.cc.getPointOnCircumference(G.rk * 1.0f, ang);
+    auto q0 = G.cc.getPointOnCircumference(G.rk * 0.38f, ang), q1 = G.cc.getPointOnCircumference(G.rk * 1.0f, ang);
     const float w = jmax(1.3f, d * (G.big ? 0.028f : 0.04f));
     g.setColour(Colours::black.withAlpha(0.30f));
     g.drawLine(Line<float>(q0.translated(0.5f, 0.9f), q1.translated(0.5f, 0.9f)), w);
@@ -1003,11 +1013,12 @@ void drawKnobLight(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, f
             g.setGradientFill(sh);
             g.fillEllipse(cap.expanded(rk * 0.3f));
         }
-        int n = (int)(rk * rk * 1.1f);                 /* the plastic's grain, both ways */
+        const float dp = jmax(1.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
+        int n = (int)(rk * rk * 2.2f * dp * dp);       /* the plastic's fine sandblasted sparkle, at the screen's pixels */
         for (int i = 0; i < n; i++) {
             auto p = c.getPointOnCircumference(rk * std::sqrt(rnd.nextFloat()), rnd.nextFloat() * 6.2832f);
-            g.setColour((rnd.nextBool() ? Colours::white : Colours::black).withAlpha(0.025f + 0.03f * rnd.nextFloat()));
-            g.fillRect(p.x, p.y, 0.6f, 0.6f);
+            g.setColour((rnd.nextBool() ? Colours::white : Colours::black).withAlpha(0.04f + 0.06f * rnd.nextFloat()));
+            g.fillRect(p.x, p.y, 1.0f / dp, 1.0f / dp);
         }
         n = rnd.nextInt(4);                            /* a few fine scuffs, catching the lamp */
         for (int i = 0; i < n; i++) {
@@ -1033,7 +1044,7 @@ void drawKnobLight(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, f
     /* the lamp on the rubber, worked out point by point: a cone of matte soft-touch - a broad soft sheen on the
      * slope facing the lamp, strongest halfway down, fading round to the far side's shade; the flutes' channels
      * stay dark, their crests take the light */
-    const int teeth = G.big ? 24 : 18;
+    const int teeth = G.big ? 30 : 24;
     /* rubber: a fine matte tooth at the screen's own pixels (stipple on two scales, a little mottling), the light
      * broken up by it - and more contrast: the lit slope a clear grey, the far side and the channels near black */
     const float dens = jmax(1.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
@@ -1064,7 +1075,9 @@ void drawKnobLight(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, f
                 float rc = std::sqrt(ex * ex + ey * ey);
                 if (rad > G.rs || rc < G.rk * 1.03f)
                     continue;
-                float t = jlimit(0.0f, 1.0f, (rc - G.rk) / jmax(0.1f, G.rs - G.rk));
+                float angc = std::atan2(ey, ex);
+                float crownR = G.rk * 1.2f * (1.0f - 0.08f * std::pow(jmax(0.0f, std::cos((float)teeth * angc)), 6.0f));
+                float t = jlimit(0.0f, 1.0f, (rc - crownR) / jmax(0.1f, G.rs - crownR));
                 float ang = std::atan2(dy, dx), cd = std::cos(ang - dir);
                 float diffuse = 0.5f + 0.5f * cd;
                 /* the tooth: per pixel, a 2-3 px stipple, a soft mottle across the knob */
@@ -1076,8 +1089,14 @@ void drawKnobLight(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, f
                 float groove = std::pow(jmax(0.0f, std::cos((float)teeth * ang)), 12.0f);
                 float crest = std::pow(jmax(0.0f, std::cos((float)teeth * ang + MathConstants<float>::pi)), 3.0f);
                 float lum = (0.05f + L * 0.10f) * diffuse * jmax(0.0f, rough) + L * (0.26f * spec * (0.75f + 0.5f * crest)) * jmax(0.0f, rough) * (1.0f - 0.8f * groove);
-                float dark = 0.30f * (1.0f - diffuse) * (1.0f - 0.35f * t) + 0.40f * groove;
+                float dark = 0.30f * (1.0f - diffuse) * (1.0f - 0.35f * t) + 0.40f * groove + 0.22f * (1.0f - t) * (1.0f - t) * (1.0f - t);
                 float v = lum - dark + 0.035f * fine + 0.05f * stip + 0.03f * mott;
+                if (rc < crownR) {                     /* the crown: flat, facing up, its outer edge a small bevel */
+                    float e = jlimit(0.0f, 1.0f, (rc - crownR + G.rk * 0.06f) / (G.rk * 0.06f));
+                    v = 0.07f + L * 0.08f * diffuse + 0.04f * fine + 0.05f * stip + 0.03f * mott + e * 0.16f * cd * L;
+                }
+                if (hash(x + 7919, y) > 0.9965f)        /* a speck of dust caught in the tooth */
+                    v += 0.25f;
                 float edge = jlimit(0.0f, 1.0f, (G.rs - rad) / (G.rs * 0.035f)) * jlimit(0.0f, 1.0f, (rc - G.rk * 1.03f) / (G.rk * 0.05f));
                 if (v > 0.0f)
                     bd.setPixelColour(x, y, Colour(0xffd9d6d0).withAlpha(jmin(1.0f, v * edge)));
@@ -1086,7 +1105,7 @@ void drawKnobLight(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, f
             }
     }
     Graphics::ScopedSaveState st(g);
-    g.reduceClipRegion(serrated(G.cs, G.rs, teeth, G.big ? 0.04f : 0.035f));
+    g.reduceClipRegion(serrated(G.cs, G.rs, teeth, 0.025f));
     g.setOpacity(1.0f);                                /* (drawImage takes the last colour's alpha) */
     g.drawImage(im, Rectangle<float>(G.rs * 2.0f, G.rs * 2.0f).withCentre(G.cs), RectanglePlacement::stretchToFit);
 }
