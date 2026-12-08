@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Panel tidied: the STEP SEQ buttons are gone and EFFECT / REVERB has more room; the MIXER sits centred on its plate; the GLIDE knob's label is no longer cut off.
 
 ## 1.8.0
  Envelope times and the filter cutoff now follow a real Take 5, measured with C0PYC4T: slow attacks and long decays/releases grow like on the hardware, and the cutoff knob sweeps the mid range as the original does
