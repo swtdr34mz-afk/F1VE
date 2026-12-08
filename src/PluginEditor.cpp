@@ -1386,7 +1386,7 @@ void Panel::build()
         button(722, 33, step(-1), [] { return false; });
         button(810, 33, step(1), [] { return false; });
         auto *o = add<Oled>(*this);
-        o->setBounds(Rectangle<float>(666, 60, 200, 118).toNearestInt());
+        o->setBounds(Rectangle<float>(666, 70, 200, 118).toNearestInt());
         oledView = o;
         encoder(712, 238, [this](int d) { selectTurn(d); });
         encoder(822, 238, [this](int d) { valueTurn(d); });
@@ -1727,7 +1727,7 @@ void Panel::paintBackgroundRaw(juce::Graphics &g, float sc)
     underB(912, 236, "load syx");
     underB(620, 236, "phone");
     {
-        auto o = Rectangle<float>(666, 60, 200, 118).expanded(5.0f);
+        auto o = Rectangle<float>(666, 70, 200, 118).expanded(5.0f);
         g.setColour(Colour(0xff111214));
         g.fillRoundedRectangle(o, 4.0f);
         g.setColour(Colours::black);
