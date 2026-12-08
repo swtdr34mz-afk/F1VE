@@ -8,6 +8,8 @@ Discord post follow.
 
 ## Unreleased
 
+- The knobs' caps light grey matte plastic like the Take 5's, no metal; the pointer a grey ridge across the cap and down the skirt
+
 ## 1.9.0
 - New look after the Take 5's colours, the other way round: black sections on the blue panel
 - Lit keys glow cyan from inside, with the light spilling onto the panel; the LEDs are cyan too
