@@ -849,29 +849,70 @@ void drawKnobWear(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, in
     Random rnd(seed * 7919 + 17);
     const KGeo G = knobGeo(r, kind);
     const Point<float> c = G.cs, cc = G.cc;
-    const float rb = G.rs, ro = G.rk * 1.05f, rc = G.rk;
-    const float used = 0.15f + 0.85f * std::pow(rnd.nextFloat(), 1.4f);
+    const float rs = G.rs, rk = G.rk, band = rs - rk, rm = (rs + rk) * 0.5f;
+    /* how much this one is turned: most a little, a few a lot (the ones every patch reaches for) */
+    const float used = 0.05f + 0.95f * std::pow(rnd.nextFloat(), 1.6f);
+    const float dusty = (1.0f - used) * (0.4f + 0.6f * rnd.nextFloat());   /* the ones left alone gather dust */
     {   /* the thumb's shine on the cap */
         float a = rnd.nextFloat() * 6.283f;
-        auto p = cc.getPointOnCircumference(rc * 0.45f, a);
-        ColourGradient cg(Colours::white.withAlpha(0.10f * used), p.x, p.y, Colours::white.withAlpha(0.0f), p.x + rc * 0.75f, p.y, true);
+        auto p = cc.getPointOnCircumference(rk * 0.45f, a);
+        ColourGradient cg(Colours::white.withAlpha(0.10f * used), p.x, p.y, Colours::white.withAlpha(0.0f), p.x + rk * 0.75f, p.y, true);
         g.setGradientFill(cg);
-        g.fillEllipse(Rectangle<float>(rc * 1.5f, rc * 1.5f).withCentre(p));
+        g.fillEllipse(Rectangle<float>(rk * 1.5f, rk * 1.5f).withCentre(p));
     }
-    {   /* the skirt's crests rubbed bright where the fingers grip */
-        float a = rnd.nextFloat() * 6.283f, len = 0.8f + rnd.nextFloat() * 1.4f;
-        Path arc;
-        arc.addCentredArc(c.x, c.y, (ro + rb) * 0.5f, (ro + rb) * 0.5f, 0.0f, a, a + len, true);
-        g.setColour(Colours::white.withAlpha(0.06f * used));
-        g.strokePath(arc, PathStrokeType((rb - ro) * 0.7f));
+    {   /* the soft-touch rubbed to a faint gloss where the fingers grip: two or three patches, softly edged */
+        int n = 1 + (int)(used * 2.99f);
+        for (int i = 0; i < n; i++) {
+            float a = rnd.nextFloat() * 6.283f, len = 0.5f + rnd.nextFloat() * 1.2f;
+            Path arc;
+            arc.addCentredArc(c.x, c.y, rm, rm, 0.0f, a, a + len, true);
+            for (int k = 0; k < 3; k++) {
+                g.setColour(Colour(0xffc8c4bc).withAlpha((0.025f + 0.05f * used) * (1.0f - 0.25f * (float)k)));
+                g.strokePath(arc, PathStrokeType(band * (0.85f - 0.25f * (float)k), PathStrokeType::curved, PathStrokeType::rounded));
+            }
+        }
     }
-    for (int i = 0, n = (int)(6 + 26 * used); i < n; i++) {   /* grime in the ribs, a few dust specks */
-        float a = rnd.nextFloat() * 6.283f, rr = ro + (rb - ro) * (0.15f + 0.8f * rnd.nextFloat());
+    {   /* skin left on the rubber: faint greasy smudges and the odd fingertip's arc of ridges */
+        int n = (int)(used * 7.0f) + rnd.nextInt(2);
+        for (int i = 0; i < n; i++) {
+            auto p = c.getPointOnCircumference(rk + band * (0.2f + 0.7f * rnd.nextFloat()), rnd.nextFloat() * 6.283f);
+            float w = band * (0.35f + 0.5f * rnd.nextFloat()), h = w * (0.5f + 0.4f * rnd.nextFloat());
+            g.setColour(Colour(0xffb8aea2).withAlpha(0.04f + 0.06f * rnd.nextFloat()));
+            g.fillEllipse(Rectangle<float>(w, h).withCentre(p));
+        }
+        if (used > 0.45f && rnd.nextFloat() < 0.7f) {
+            float a = rnd.nextFloat() * 6.283f;
+            auto p = c.getPointOnCircumference(rm, a);
+            for (int k = 0; k < 4; k++) {
+                Path ridge;
+                float rr = band * (0.25f + 0.12f * (float)k);
+                ridge.addCentredArc(p.x, p.y, rr, rr * 0.7f, a, -0.9f, 0.9f, true);
+                g.setColour(Colour(0xffcfc6ba).withAlpha(0.05f));
+                g.strokePath(ridge, PathStrokeType(0.45f));
+            }
+        }
+    }
+    for (int i = 0, n = (int)(4 + 22 * used + 20 * dusty); i < n; i++) {   /* grime in the flutes, dust on top */
+        float a = rnd.nextFloat() * 6.283f, rr = rk * 1.05f + band * (0.1f + 0.85f * rnd.nextFloat());
         auto p = c.getPointOnCircumference(rr, a);
-        bool dust = rnd.nextFloat() < 0.35f;
-        g.setColour(dust ? Colour(0xffb9b4a8).withAlpha(0.18f + 0.2f * rnd.nextFloat()) : Colours::black.withAlpha(0.35f));
-        float s = 0.5f + rnd.nextFloat() * (dust ? 0.9f : 1.3f);
-        g.fillEllipse(p.x, p.y, s, s);
+        bool dust = rnd.nextFloat() < 0.3f + 0.5f * dusty;
+        g.setColour(dust ? Colour(0xffbdb8ac).withAlpha(0.15f + 0.25f * rnd.nextFloat()) : Colours::black.withAlpha(0.3f + 0.2f * used));
+        float sz = 0.4f + rnd.nextFloat() * (dust ? 0.9f : 1.2f);
+        g.fillEllipse(p.x, p.y, sz, sz);
+    }
+    if (dusty > 0.25f) {   /* a fine fluff caught at the cap's seat */
+        float a = rnd.nextFloat() * 6.283f;
+        Path fl;
+        fl.addCentredArc(cc.x, cc.y, rk * 1.06f, rk * 1.06f, 0.0f, a, a + 0.3f + 0.5f * rnd.nextFloat(), true);
+        g.setColour(Colour(0xffc9c4b8).withAlpha(0.18f * dusty + 0.05f));
+        g.strokePath(fl, PathStrokeType(0.5f));
+    }
+    {   /* grime settled at its foot, round the lower edge */
+        Path ft;
+        float a = 1.5708f + (rnd.nextFloat() - 0.5f) * 1.5f;
+        ft.addCentredArc(c.x, c.y, rs * 0.96f, rs * 0.96f, 0.0f, a - 0.8f, a + 0.8f, true);
+        g.setColour(Colours::black.withAlpha(0.10f + 0.15f * used));
+        g.strokePath(ft, PathStrokeType(band * 0.12f, PathStrokeType::curved, PathStrokeType::rounded));
     }
 }
 
