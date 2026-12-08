@@ -181,21 +181,48 @@ void drawKnob(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, bool s
     const bool photoCutoff = true;   /* CUTOFF: the same photographed knob, larger, in its cup */
     if (big) {   /* CUTOFF's dish: a smooth black cup round the knob, its far wall in shade, its near wall catching light */
         auto dish = Rectangle<float>(rb * 2.0f, rb * 2.0f).withCentre(c);
-        g.setColour(Colour(0xff050506));
-        g.fillEllipse(dish);
-        ColourGradient cg(Colour(0xff0b0b0d), c.x - rb * 0.6f, c.y - rb * 0.7f, Colour(0xff2c2d30), c.x + rb * 0.5f, c.y + rb * 0.8f, false);
-        g.setGradientFill(cg);
-        g.fillEllipse(dish.reduced(rb * 0.05f));
-        Path rim;
-        rim.addCentredArc(c.x, c.y, rb * 0.975f, rb * 0.975f, 0.0f, -2.5f, -0.4f, true);
-        g.setColour(Colours::white.withAlpha(0.16f));
-        g.strokePath(rim, PathStrokeType(jmax(0.7f, rb * 0.03f)));
+        /* worked out point by point: a rounded lip (a quarter torus) running down into a smooth cup - the lamp at the
+         * upper left lies on the lip as a soft glow that swells and fades with its curve, no edge anywhere */
+        const float dens = jmax(1.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
+        const int n = jmax(8, (int)std::ceil(rb * 2.0f * dens));
+        Image im(Image::ARGB, n, n, true);
+        {
+            Image::BitmapData bd(im, Image::BitmapData::writeOnly);
+            const float px = 2.0f * rb / (float)n, lamp = -2.36f;
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++) {
+                    float dx = ((float)x + 0.5f) * px - rb, dy = ((float)y + 0.5f) * px - rb;
+                    float rr = std::sqrt(dx * dx + dy * dy) / rb;
+                    if (rr > 1.0f)
+                        continue;
+                    float cd = std::cos(std::atan2(dy, dx) - lamp);
+                    /* the surface's slope: the lip rounds over from flat (rr 1) to steep (rr ~0.8), the cup below */
+                    float u = jlimit(0.0f, 1.0f, (1.0f - rr) / 0.22f);              /* 0 at the edge, 1 down the wall */
+                    float tilt = std::sin(u * MathConstants<float>::halfPi);        /* how far the lip faces outward */
+                    float lit = 0.5f + 0.5f * cd;
+                    float v = 0.035f + 0.05f * (1.0f - tilt)                         /* the flat top a touch lighter */
+                              + 0.26f * std::pow(jmax(0.0f, cd), 2.0f) * std::exp(-std::pow((u - 0.45f) / 0.28f, 2.0f))
+                              + 0.05f * lit * (rr < 0.8f ? 1.0f : 0.0f) * (1.0f - lit) * 0.0f;
+                    /* inside the cup: the near wall (lower right) faces the lamp, the far wall in shade */
+                    if (rr < 0.8f) {
+                        float w = jlimit(0.0f, 1.0f, (0.8f - rr) / 0.1f);
+                        v = v * (1.0f - w) + w * (0.03f + 0.06f * (0.5f - 0.5f * cd));
+                    }
+                    float edge = jlimit(0.0f, 1.0f, (1.0f - rr) * rb * dens / 1.2f);
+                    float g8 = jlimit(0.0f, 1.0f, v);
+                    bd.setPixelColour(x, y, Colour::fromFloatRGBA(g8, g8, g8 * 1.03f, edge));
+                }
+        }
+        g.setOpacity(1.0f);
+        g.drawImage(im, dish, RectanglePlacement::stretchToFit);
         g.setColour(Colours::black.withAlpha(0.85f));
         g.drawEllipse(dish, jmax(0.8f, d * 0.01f));
-        for (int i = 0; i < 4; i++) {                  /* the knob's shadow in the cup */
-            float s = G.rs * (1.02f + 0.05f * (float)i);
-            g.setColour(Colours::black.withAlpha(0.22f - 0.045f * (float)i));
-            g.fillEllipse(Rectangle<float>(s * 2.0f, s * 2.0f).withCentre(G.cs.translated(G.rs * 0.04f, G.rs * (0.07f + 0.03f * (float)i))));
+        {   /* the knob's shadow in the cup: one soft falloff, down and to the right */
+            auto sc = G.cs.translated(G.rs * 0.05f, G.rs * 0.09f);
+            ColourGradient sh(Colours::black.withAlpha(0.55f), sc.x, sc.y, Colours::black.withAlpha(0.0f), sc.x + G.rs * 1.28f, sc.y, true);
+            sh.addColour(0.72, Colours::black.withAlpha(0.45f));
+            g.setGradientFill(sh);
+            g.fillEllipse(Rectangle<float>(G.rs * 2.56f, G.rs * 2.56f).withCentre(sc));
         }
     }
     if (photoCutoff) {
