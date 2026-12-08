@@ -8,6 +8,8 @@ Discord post follow.
 
 ## Unreleased
 
+- PROGRAM SELECT like the original: small square keys in groups of four, the numbers further below them, PROGRAM SELECT centred under the row; all names of the bottom row on one line
+
 ## 1.9.2
 - The knobs are now a photo of a real Take 5 knob, seen from straight above, each with its own grey, wear and dust; CUTOFF from its own photo, knob and bell
 - The pointer a grey ridge across the cap, running on down the skirt
