@@ -983,7 +983,7 @@ void drawKnobLight(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, f
     /* the lamp's strength here (the panel mirror's lobe, a little wider: the caps stand up into it) */
     const float lx = (fx - 0.02f) / 0.75f, ly = (fy - 0.40f) / 1.1f;
     const float L = 0.25f + 0.75f * std::exp(-(lx * lx + ly * ly));
-    const float dir = std::atan2((0.40f - fy) * 0.38f, (0.02f - fx));   /* toward the lamp, in the panel's shape */
+    const float dir = std::atan2(-0.55f + (0.40f - fy) * 0.35f, -1.0f);   /* toward the lamp, in the panel's shape */
     const Point<float> u(std::cos(dir), std::sin(dir));
     {
         Path clip;
@@ -1034,7 +1034,24 @@ void drawKnobLight(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, f
      * slope facing the lamp, strongest halfway down, fading round to the far side's shade; the flutes' channels
      * stay dark, their crests take the light */
     const int teeth = G.big ? 24 : 18;
-    const int n = jmax(8, (int)std::ceil(G.rs * 2.0f * 3.0f));
+    /* rubber: a fine matte tooth at the screen's own pixels (stipple on two scales, a little mottling), the light
+     * broken up by it - and more contrast: the lit slope a clear grey, the far side and the channels near black */
+    const float dens = jmax(1.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
+    const int n = jmax(8, (int)std::ceil(G.rs * 2.0f * dens));
+    const uint32 sd = (uint32)seed * 2654435761u;
+    auto hash = [sd](int x, int y) {
+        uint32 h = (uint32)x * 374761393u + (uint32)y * 668265263u + sd;
+        h = (h ^ (h >> 13)) * 1274126177u;
+        return (float)((h ^ (h >> 16)) & 0xffff) / 65535.0f;
+    };
+    auto vnoise = [&hash](float x, float y) {
+        int ix = (int)std::floor(x), iy = (int)std::floor(y);
+        float fx = x - (float)ix, fy = y - (float)iy;
+        fx = fx * fx * (3.0f - 2.0f * fx);
+        fy = fy * fy * (3.0f - 2.0f * fy);
+        float a = hash(ix, iy), b = hash(ix + 1, iy), c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1);
+        return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+    };
     Image im(Image::ARGB, n, n, true);
     {
         Image::BitmapData bd(im, Image::BitmapData::writeOnly);
@@ -1050,19 +1067,27 @@ void drawKnobLight(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, f
                 float t = jlimit(0.0f, 1.0f, (rc - G.rk) / jmax(0.1f, G.rs - G.rk));
                 float ang = std::atan2(dy, dx), cd = std::cos(ang - dir);
                 float diffuse = 0.5f + 0.5f * cd;
-                float spec = std::pow(jmax(0.0f, cd), 4.0f) * std::pow(std::sin(MathConstants<float>::pi * (0.15f + 0.7f * t)), 1.3f);
-                float groove = std::pow(jmax(0.0f, std::cos((float)teeth * ang)), 14.0f);
-                float lum = L * (0.05f * diffuse + 0.28f * spec) * (1.0f - 0.65f * groove);
-                float dark = 0.16f * (1.0f - diffuse) * (1.0f - 0.4f * t);
-                float edge = jlimit(0.0f, 1.0f, (G.rs - rad) / (G.rs * 0.04f)) * jlimit(0.0f, 1.0f, (rc - G.rk * 1.03f) / (G.rk * 0.06f));
-                if (lum > dark)
-                    bd.setPixelColour(x, y, Colour(0xffdedad4).withAlpha(jmin(1.0f, (lum - dark) * edge)));
+                /* the tooth: per pixel, a 2-3 px stipple, a soft mottle across the knob */
+                float fine = hash(x, y) - 0.5f;
+                float stip = vnoise((float)x * 0.45f, (float)y * 0.45f) - 0.5f;
+                float mott = vnoise(dx / G.rs * 3.0f + 50.0f, dy / G.rs * 3.0f + 50.0f) - 0.5f;
+                float rough = 1.0f + 0.6f * stip + 0.35f * fine;
+                float spec = std::pow(jmax(0.0f, cd), 3.0f) * std::pow(std::sin(MathConstants<float>::pi * (0.12f + 0.76f * t)), 1.2f);
+                float groove = std::pow(jmax(0.0f, std::cos((float)teeth * ang)), 12.0f);
+                float crest = std::pow(jmax(0.0f, std::cos((float)teeth * ang + MathConstants<float>::pi)), 3.0f);
+                float lum = (0.05f + L * 0.10f) * diffuse * jmax(0.0f, rough) + L * (0.26f * spec * (0.75f + 0.5f * crest)) * jmax(0.0f, rough) * (1.0f - 0.8f * groove);
+                float dark = 0.30f * (1.0f - diffuse) * (1.0f - 0.35f * t) + 0.40f * groove;
+                float v = lum - dark + 0.035f * fine + 0.05f * stip + 0.03f * mott;
+                float edge = jlimit(0.0f, 1.0f, (G.rs - rad) / (G.rs * 0.035f)) * jlimit(0.0f, 1.0f, (rc - G.rk * 1.03f) / (G.rk * 0.05f));
+                if (v > 0.0f)
+                    bd.setPixelColour(x, y, Colour(0xffd9d6d0).withAlpha(jmin(1.0f, v * edge)));
                 else
-                    bd.setPixelColour(x, y, Colours::black.withAlpha(jmin(1.0f, (dark - lum) * edge)));
+                    bd.setPixelColour(x, y, Colours::black.withAlpha(jmin(1.0f, -v * edge)));
             }
     }
     Graphics::ScopedSaveState st(g);
     g.reduceClipRegion(serrated(G.cs, G.rs, teeth, G.big ? 0.04f : 0.035f));
+    g.setOpacity(1.0f);                                /* (drawImage takes the last colour's alpha) */
     g.drawImage(im, Rectangle<float>(G.rs * 2.0f, G.rs * 2.0f).withCentre(G.cs), RectanglePlacement::stretchToFit);
 }
 
