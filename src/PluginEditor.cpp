@@ -1224,7 +1224,7 @@ constexpr float BOT = 588;                       /* the bottom row's buttons */
 /* the OCTAVE switches a little lower (their +2 clear of the plate's edge), OSC 2's lower still (room between the two) */
 constexpr float octDy(int osc) { return osc ? 21.0f : 9.0f; }
 constexpr float LX = 96;                         /* the left column */
-constexpr float LV1 = 340, LV2 = 421, LV3 = 502;  /* its lower three: VINTAGE, VOICE SPREAD, GLIDE */
+constexpr float LV1 = 325, LV2 = 414, LV3 = 503;  /* its lower three: VINTAGE, VOICE SPREAD, GLIDE */
 constexpr float ENVX[5] = {1236, 1336, 1436, 1536, 1636};
 constexpr float ENV_VEL = 1730;
 constexpr float FXX[6] = {1314, 1402, 1490, 1578, 1666, 1752};
@@ -1284,9 +1284,9 @@ void Panel::build()
         auto *k = add<Knob>(*this, [glob] { return glob("volume"); }, [this](juce::RangedAudioParameter *q) { touchGlobal(q); });
         place(k, LX, R1 - 8, KD, KD);
         knob(LX, R2, P_OVERDRIVE);
-        knob(LX, LV1, P_VINTAGE);
-        knob(LX, LV2, P_SPREAD);
-        knob(LX, LV3, P_GLIDE_RATE);
+        knob(LX, LV1, P_VINTAGE, KnobKind::pot, KD * 0.88f);
+        knob(LX, LV2, P_SPREAD, KnobKind::pot, KD * 0.88f);
+        knob(LX, LV3, P_GLIDE_RATE, KnobKind::pot, KD * 0.88f);
     }
     /* LFO 1: MONO | LFO 2: POLY */
     {
@@ -1696,9 +1696,9 @@ void Panel::paintBackgroundRaw(juce::Graphics &g, float sc)
     /* the left column */
     under(LX, R1 - 8, "VOLUME");
     under(LX, R2, "OVERDRIVE");
-    under(LX, LV1, "VINTAGE");
-    under(LX, LV2, "VOICE SPREAD");
-    under(LX, LV3, "GLIDE");
+    under(LX, LV1, "VINTAGE", 29.0f);
+    under(LX, LV2, "VOICE SPREAD", 29.0f);
+    under(LX, LV3, "GLIDE", 29.0f);
     underB(LX, BOT - 6, "GLIDE");
     /* LFOs */
     title(310, 36, "LFO 1: MONO  |  LFO 2: POLY");
