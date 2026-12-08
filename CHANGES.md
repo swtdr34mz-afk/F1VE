@@ -8,7 +8,8 @@ Discord post follow.
 
 ## Unreleased
 
-[minor] Envelope times and the filter cutoff now follow a real Take 5, measured with C0PYC4T: slow attacks and long decays/releases grow like on the hardware, and the cutoff knob sweeps the mid range as the original does
+## 1.8.0
+ Envelope times and the filter cutoff now follow a real Take 5, measured with C0PYC4T: slow attacks and long decays/releases grow like on the hardware, and the cutoff knob sweeps the mid range as the original does
 
 ## 1.7.13
 <!-- no-announce -->
