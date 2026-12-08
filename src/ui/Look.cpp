@@ -146,17 +146,9 @@ void drawKnob(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, bool s
     g.setColour(Colour(0xff020203));                   /* the skirt's top lip round it */
     g.fillEllipse(cap.expanded(rk * 0.07f));
     {
-        ColourGradient cg(Colour(0xffd3d5d6), c.x - rk * 0.6f, c.y - rk * 0.7f, Colour(0xffb2b4b6), c.x + rk * 0.7f, c.y + rk * 0.8f, false);
+        ColourGradient cg(Colour(0xff9fa1a4), c.x - rk * 0.6f, c.y - rk * 0.7f, Colour(0xff7e8083), c.x + rk * 0.7f, c.y + rk * 0.8f, false);
         g.setGradientFill(cg);
         g.fillEllipse(cap);
-    }
-    {
-        Random grain(31);                              /* the plastic's fine matte grain */
-        for (int i = 0; i < (int)(rk * rk * 0.5f); i++) {
-            auto p = c.getPointOnCircumference(rk * 0.95f * std::sqrt(grain.nextFloat()), grain.nextFloat() * 6.2832f);
-            g.setColour((grain.nextBool() ? Colours::white : Colours::black).withAlpha(0.035f));
-            g.fillRect(p.x, p.y, 0.8f, 0.8f);
-        }
     }
     {
         Path in;                                       /* the inset: dark upper left, a faint light lower right */
@@ -188,16 +180,16 @@ void drawKnobPointer(juce::Graphics &g, juce::Rectangle<float> r, float pos, Kno
     auto p0 = c.getPointOnCircumference(rk * 0.99f, ang), p1 = c.getPointOnCircumference(rb * 0.96f, ang);
     g.setColour(Colours::black.withAlpha(0.55f));
     g.drawLine(Line<float>(p0, p1).withShortenedStart(-0.5f), jmax(2.4f, d * (big ? 0.048f : 0.068f)));
-    g.setColour(Colour(0xffc4c6c8));
+    g.setColour(Colour(0xffa9abae));
     g.drawLine({p0, p1}, jmax(1.5f, d * (big ? 0.032f : 0.046f)));
     /* and its ridge across the cap, from near the middle to the edge: same grey, a soft shadow below it */
     auto q0 = c.getPointOnCircumference(rk * 0.12f, ang), q1 = c.getPointOnCircumference(rk * 1.0f, ang);
     const float w = jmax(1.3f, d * (big ? 0.03f : 0.042f));
     g.setColour(Colours::black.withAlpha(0.30f));
     g.drawLine(Line<float>(q0.translated(0.5f, 0.9f), q1.translated(0.5f, 0.9f)), w);
-    g.setColour(Colour(0xffc8cacc));
+    g.setColour(Colour(0xffa2a4a7));
     g.drawLine({q0, q1}, w);
-    g.setColour(Colours::white.withAlpha(0.35f));
+    g.setColour(Colours::white.withAlpha(0.22f));
     g.drawLine(Line<float>(q0.translated(-0.3f, -0.4f), q1.translated(-0.3f, -0.4f)), w * 0.35f);
 }
 
@@ -852,6 +844,74 @@ juce::Image makeSheen(int w, int h, float density)
         }
     }
     return im;
+}
+
+/* a knob's cap in the room's light (fx, fy: its place on the panel, 0..1): the studio lamp to the left, as mirrored in
+ * the panel, lays a soft satin glow on the matte grey on the lamp's side and lights the cap's rounded edge there;
+ * each cap its own grey, grain, dust and fine scuffs */
+void drawKnobLight(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, float fx, float fy, int seed)
+{
+    using namespace juce;
+    Random rnd(seed * 4099 + 3);
+    const float d = jmin(r.getWidth(), r.getHeight()), R = d * 0.5f;
+    const Point<float> c = r.getCentre();
+    const bool big = kind == KnobKind::big;
+    const float rb = R * (big ? 0.66f : 0.70f), rk = rb * (big ? 0.60f : 0.66f);
+    auto cap = Rectangle<float>(rk * 2.0f, rk * 2.0f).withCentre(c);
+    /* the lamp's strength here (the panel mirror's lobe, a little wider: the caps stand up into it) */
+    const float lx = (fx - 0.02f) / 0.75f, ly = (fy - 0.40f) / 1.1f;
+    const float L = 0.25f + 0.75f * std::exp(-(lx * lx + ly * ly));
+    const float dir = std::atan2((0.40f - fy) * 0.38f, (0.02f - fx));   /* toward the lamp, in the panel's shape */
+    const Point<float> u(std::cos(dir), std::sin(dir));
+    {
+        Path clip;
+        clip.addEllipse(cap);
+        Graphics::ScopedSaveState st(g);
+        g.reduceClipRegion(clip);
+        float t = rnd.nextFloat() - 0.5f;              /* its own grey: a touch warmer, cooler, lighter or darker */
+        g.setColour((t > 0 ? Colour(0xfff2ece4) : Colour(0xff10141a)).withAlpha(std::fabs(t) * 0.12f));
+        g.fillEllipse(cap);
+        {   /* the satin glow: broad, soft, toward the lamp - matte plastic scatters it, no hard spot */
+            auto p = c + u * (rk * 0.42f);
+            ColourGradient cg(Colours::white.withAlpha(0.06f + 0.20f * L), p.x, p.y, Colours::white.withAlpha(0.0f), p.x + rk * 1.25f, p.y, true);
+            g.setGradientFill(cg);
+            g.fillEllipse(cap.expanded(rk * 0.3f));
+            auto q = c - u * (rk * 0.55f);             /* and the far side falling off */
+            ColourGradient sh(Colours::black.withAlpha(0.16f), q.x, q.y, Colours::black.withAlpha(0.0f), q.x + rk * 1.1f, q.y, true);
+            g.setGradientFill(sh);
+            g.fillEllipse(cap.expanded(rk * 0.3f));
+        }
+        int n = (int)(rk * rk * 1.1f);                 /* the plastic's grain, both ways */
+        for (int i = 0; i < n; i++) {
+            auto p = c.getPointOnCircumference(rk * std::sqrt(rnd.nextFloat()), rnd.nextFloat() * 6.2832f);
+            g.setColour((rnd.nextBool() ? Colours::white : Colours::black).withAlpha(0.025f + 0.03f * rnd.nextFloat()));
+            g.fillRect(p.x, p.y, 0.6f, 0.6f);
+        }
+        n = rnd.nextInt(4);                            /* a few fine scuffs, catching the lamp */
+        for (int i = 0; i < n; i++) {
+            auto p = c.getPointOnCircumference(rk * 0.8f * std::sqrt(rnd.nextFloat()), rnd.nextFloat() * 6.2832f);
+            float a = rnd.nextFloat() * 3.1416f, len = rk * (0.12f + 0.3f * rnd.nextFloat());
+            g.setColour(Colours::white.withAlpha(0.05f + 0.08f * L));
+            g.drawLine(Line<float>(p, p + Point<float>(std::cos(a), std::sin(a)) * len), 0.45f);
+        }
+        n = 1 + rnd.nextInt(4);                        /* dust on the flat top */
+        for (int i = 0; i < n; i++) {
+            auto p = c.getPointOnCircumference(rk * 0.9f * std::sqrt(rnd.nextFloat()), rnd.nextFloat() * 6.2832f);
+            float s = 0.5f + rnd.nextFloat() * 0.8f;
+            g.setColour(Colour(0xffe8e4dc).withAlpha(0.25f + 0.3f * rnd.nextFloat()));
+            g.fillEllipse(p.x, p.y, s, s);
+        }
+    }
+    /* the rounded edge on the lamp's side: a thin lit rim, brighter the nearer the lamp; the skirt's ribs there too */
+    const float m = dir + 1.5708f;
+    Path rim;
+    rim.addCentredArc(c.x, c.y, rk * 0.94f, rk * 0.94f, 0.0f, m - 0.9f, m + 0.9f, true);
+    g.setColour(Colours::white.withAlpha(0.10f + 0.35f * L));
+    g.strokePath(rim, PathStrokeType(jmax(0.6f, rk * 0.045f), PathStrokeType::curved, PathStrokeType::rounded));
+    Path crest;
+    crest.addCentredArc(c.x, c.y, rb * 0.86f, rb * 0.86f, 0.0f, m - 0.7f, m + 0.7f, true);
+    g.setColour(Colours::white.withAlpha(0.03f + 0.10f * L));
+    g.strokePath(crest, PathStrokeType(rb * 0.12f, PathStrokeType::curved, PathStrokeType::rounded));
 }
 
 } // namespace f5ui

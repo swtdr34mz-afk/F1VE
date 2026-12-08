@@ -103,6 +103,9 @@ public:
             bg.addTransform(juce::AffineTransform::scale(sc));
             drawKnob(bg, r, shownKind, true);
             drawKnobWear(bg, r, shownKind, getX() * 31 + getY() * 17);
+            if (auto *pa = getParentComponent())
+                drawKnobLight(bg, r, shownKind, (float)getBounds().getCentreX() / (float)juce::jmax(1, pa->getWidth()),
+                              (float)getBounds().getCentreY() / (float)juce::jmax(1, pa->getHeight()), getX() * 13 + getY() * 7);
         }
         g.drawImage(body, r, juce::RectanglePlacement::stretchToFit);
         drawKnobPointer(g, r, shownPos, shownKind);

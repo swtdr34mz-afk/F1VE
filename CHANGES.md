@@ -8,7 +8,7 @@ Discord post follow.
 
 ## Unreleased
 
-- The knobs' caps light grey matte plastic like the Take 5's, no metal; the pointer a grey ridge across the cap and down the skirt
+- The knobs' caps grey matte plastic like the Take 5's, no metal, each its own grey with fine grain and a little dust, the studio lamp softly on them; the pointer a grey ridge across the cap and down the skirt
 
 ## 1.9.0
 - New look after the Take 5's colours, the other way round: black sections on the blue panel
