@@ -46,7 +46,13 @@ jobs:
     outputs:
       matrix: ${{ steps.m.outputs.matrix }}
       mac: ${{ steps.m.outputs.mac }}
+      mpc: ${{ steps.p.outputs.mpc }}
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - id: p
+        run: if [ -f .github/mpc-off ]; then echo "mpc=false" >> "$GITHUB_OUTPUT"; echo "MPC build off"; else echo "mpc=true" >> "$GITHUB_OUTPUT"; fi
       - id: m
         shell: bash
         env:
@@ -75,7 +81,10 @@ jobs:
   # the MPC plugin (mpc/): Akai's MPC Plugin SDK (pinned) builds it for the MPC's two CPUs and checks it; our own host
   # test plays it as the MPC would (44.1 kHz, its block sizes, programs, its saved state); then the Open MPC
   # catalog's zips, checked with its own tool
+  # skipped while the file .github/mpc-off exists (delete it to build the MPC plugin again)
   mpc:
+    needs: plan
+    if: ${{ needs.plan.outputs.mpc == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

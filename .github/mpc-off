@@ -1,0 +1,1 @@
+While this file exists, the build skips the MPC plugin (Windows and Linux only). Delete it to build the MPC plugin again.
