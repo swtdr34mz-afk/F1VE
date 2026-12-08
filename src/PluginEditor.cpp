@@ -1641,6 +1641,13 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         g.addTransform(juce::AffineTransform::translation(0.0f, b.dy));
         paintBackgroundRaw(g, sc);
     }
+    /* the studio lamp to the synth's left, mirrored in the powder-coated metal (in the finished face's own place) */
+    float d = juce::jmin(sc, 2.0f);
+    if (sheen.isNull() || std::fabs(d - sheenDensity) > 0.01f) {
+        sheenDensity = d;
+        sheen = f5ui::makeSheen(W, H, d);
+    }
+    g.drawImage(sheen, juce::Rectangle<float>(0.0f, 0.0f, (float)W, (float)H), juce::RectanglePlacement::stretchToFit);
 }
 
 void Panel::paintBackgroundRaw(juce::Graphics &g, float sc)
@@ -1913,24 +1920,6 @@ void Panel::paintBackgroundRaw(juce::Graphics &g, float sc)
     /* the screws, and a few years of use over it all (worn round the knobs played most) */
     drawWear(g, face, 1.0f / sc, {Point<float>(990.0f, 402.0f), Point<float>(874.0f, O1), Point<float>(LX, R1 - 8.0f), Point<float>(822.0f, 238.0f),
                                   Point<float>(FXX[1], R2), Point<float>(1236.0f, O2)});
-}
-
-/* the room's light: a studio lamp to the left of the synth - the left of the panel lit, the light falling off across it,
- * a warm touch in it; over everything (knobs and keys catch it too) */
-void Panel::paintOverChildren(juce::Graphics &g)
-{
-    using namespace juce;
-    auto r = getLocalBounds().toFloat();
-    const float w = r.getWidth(), h = r.getHeight();
-    const Point<float> lamp(r.getX() - w * 0.08f, r.getY() + h * 0.30f);
-    ColourGradient light(Colour(0xfffff1dc).withAlpha(0.16f), lamp.x, lamp.y, Colour(0xfffff1dc).withAlpha(0.0f), lamp.x + w * 0.72f, lamp.y, true);
-    light.addColour(0.25, Colour(0xfffff1dc).withAlpha(0.09f));
-    light.addColour(0.55, Colour(0xfffff1dc).withAlpha(0.025f));
-    g.setGradientFill(light);
-    g.fillRect(r);
-    ColourGradient fall(Colours::black.withAlpha(0.0f), r.getX() + w * 0.45f, 0.0f, Colours::black.withAlpha(0.14f), r.getRight(), 0.0f, false);
-    g.setGradientFill(fall);                           /* (the far side in the lamp's shadow) */
-    g.fillRect(r);
 }
 
 void Panel::paint(juce::Graphics &g)

@@ -833,4 +833,36 @@ void drawButtonWear(juce::Graphics &g, juce::Rectangle<float> face, bool lit, in
     }
 }
 
+/* ------------------------------------------------------------------------- the lamp in the metal --- */
+/* A studio lamp to the synth's left, seen in the powder coat: not a beam, its reflection. The coat is matte, so the lamp
+ * is no sharp spot but a broad, soft brightening where the angle mirrors it (low on the left, falling off across the
+ * panel), the coat's grain showing through it. Made once per density as a white layer whose alpha is the light. */
+juce::Image makeSheen(int w, int h, float density)
+{
+    using namespace juce;
+    const int W = jmax(1, (int)std::ceil((float)w * density)), H = jmax(1, (int)std::ceil((float)h * density));
+    Image im(Image::ARGB, W, H, true);
+    Image::BitmapData bd(im, Image::BitmapData::writeOnly);
+    uint32_t seed = 0x9e3779b9u;
+    auto rnd = [&seed] {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        return (float)(seed & 0xffffff) / 16777216.0f;
+    };
+    const float cx = 0.02f, cy = 0.40f;             /* (the reflection's middle, in the panel's fractions) */
+    for (int y = 0; y < H; y++) {
+        float fy = ((float)y / (float)H - cy) / 0.95f;
+        for (int x = 0; x < W; x++) {
+            float fx = ((float)x / (float)W - cx) / 0.55f;
+            float lobe = std::exp(-(fx * fx + fy * fy));   /* the broad glow */
+            float core = std::exp(-(fx * fx * 4.0f + fy * fy * 2.5f));   /* its brighter middle */
+            /* a matte satin coat: the lamp a broad soft brightening, the coat's own grain barely breaking it up */
+            float a = (0.085f * lobe + 0.055f * core) * (0.9f + 0.2f * rnd());
+            bd.setPixelColour(x, y, Colour(0xfff4f2ee).withAlpha(jlimit(0.0f, 0.6f, a)));
+        }
+    }
+    return im;
+}
+
 } // namespace f5ui
