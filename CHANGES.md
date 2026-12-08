@@ -7,7 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-[minor]
+
+## 1.9.0
 - New look after the Take 5's colours, the other way round: black sections on the blue panel
 - Lit keys glow cyan from inside, with the light spilling onto the panel; the LEDs are cyan too
 - Keys shaped like the Take 5's, with their fine grid; each knob and key worn its own way, no two keys sitting exactly alike
