@@ -8,6 +8,7 @@ Discord post follow.
 
 ## Unreleased
 
+## 1.9.3
 - PROGRAM SELECT like the original: small square keys in groups of four, the numbers further below them, PROGRAM SELECT centred under the row; all names of the bottom row on one line
 
 ## 1.9.2
