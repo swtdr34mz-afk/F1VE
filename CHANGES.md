@@ -7,6 +7,12 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+[minor]
+- New look after the Take 5's colours, the other way round: black sections on the blue panel
+- Lit keys glow cyan from inside, with the light spilling onto the panel; the LEDs are cyan too
+- Keys shaped like the Take 5's, with their fine grid; each knob and key worn its own way, no two keys sitting exactly alike
+- The screen behind glass with soft reflections and a little dust; a studio lamp mirrored in the panel's matte metal
+- Panel tidied: STEP SEQ buttons removed, EFFECT / REVERB with more room, MIXER centred, the screen centred, the GLIDE label no longer cut off, fewer scratches
 
 ## 1.8.0
  Envelope times and the filter cutoff now follow a real Take 5, measured with C0PYC4T: slow attacks and long decays/releases grow like on the hardware, and the cutoff knob sweeps the mid range as the original does

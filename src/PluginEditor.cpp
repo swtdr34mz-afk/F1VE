@@ -102,6 +102,7 @@ public:
             juce::Graphics bg(body);
             bg.addTransform(juce::AffineTransform::scale(sc));
             drawKnob(bg, r, shownKind, true);
+            drawKnobWear(bg, r, shownKind, getX() * 31 + getY() * 17);
         }
         g.drawImage(body, r, juce::RectanglePlacement::stretchToFit);
         drawKnobPointer(g, r, shownPos, shownKind);
@@ -270,7 +271,13 @@ public:
             cache[k] = juce::Image(juce::Image::ARGB, juce::jmax(1, (int)std::ceil(big.getWidth() * sc)), juce::jmax(1, (int)std::ceil(big.getHeight() * sc)), true);
             juce::Graphics cg(cache[k]);
             cg.addTransform(juce::AffineTransform::scale(sc));
+            /* (no two keys sit exactly alike: each a hair turned and moved, its own wear) */
+            const int seed = getX() * 31 + getY() * 17;
+            juce::Random rnd(seed);
+            float ang = (rnd.nextFloat() - 0.5f) * 0.026f, ox = (rnd.nextFloat() - 0.5f) * 0.7f, oy = (rnd.nextFloat() - 0.5f) * 0.6f;
+            cg.addTransform(juce::AffineTransform::rotation(ang, face.getCentreX(), face.getCentreY()).translated(ox, oy));
             drawButton(cg, face, lit, down, isMouseOver());
+            drawButtonWear(cg, face.withTrimmedBottom(2.4f).reduced(1.0f), lit, seed);
         }
         g.drawImage(cache[k], big, juce::RectanglePlacement::stretchToFit);
     }
@@ -583,6 +590,52 @@ public:
             g.setColour(col::oledDim);
             g.setFont(sans(11.5f));
             g.drawText(String(it + 2) + ". " + es[(size_t)it + 1].label, in, Justification::centredLeft, true);
+        }
+    }
+    /* the glass over it (as on PROBLEM 6): the room's window out of focus, the lamp's soft diagonal band, the top a touch
+       brighter, its lip lit, its foot in the bezel's shadow; a little dust */
+    void paintOverChildren(juce::Graphics &g) override
+    {
+        using namespace juce;
+        auto r = getLocalBounds().toFloat();
+        Graphics::ScopedSaveState ss(g);
+        Path clip;
+        clip.addRoundedRectangle(r, 2.0f);
+        g.reduceClipRegion(clip);
+        const float w = r.getWidth(), h = r.getHeight();
+        {   /* the window, far out of focus: a soft cool glow at the top right, no edges */
+            float cx = r.getX() + w * 0.74f, cy = r.getY() + h * 0.05f;
+            ColourGradient win(Colour(0xffe6efff).withAlpha(0.10f), cx, cy, Colour(0xffe6efff).withAlpha(0.0f), cx + w * 0.30f, cy, true);
+            win.addColour(0.45, Colour(0xffe6efff).withAlpha(0.05f));
+            g.setGradientFill(win);
+            g.fillEllipse(Rectangle<float>(w * 0.62f, h * 0.9f).withCentre({cx, cy}));
+        }
+        {   /* the lamp's sheen: a wide diagonal band, its edges fading out softly */
+            Graphics::ScopedSaveState s2(g);
+            g.addTransform(AffineTransform::shear(-0.55f, 0.0f).translated(h * 0.55f * 0.5f + r.getY() * 0.55f, 0.0f));
+            float bx = r.getX() + w * 0.30f, bw = w * 0.30f;
+            ColourGradient bg(Colours::white.withAlpha(0.0f), bx - bw * 0.5f, 0.0f, Colours::white.withAlpha(0.0f), bx + bw * 0.5f, 0.0f, false);
+            bg.addColour(0.30, Colours::white.withAlpha(0.025f));
+            bg.addColour(0.50, Colours::white.withAlpha(0.06f));
+            bg.addColour(0.70, Colours::white.withAlpha(0.025f));
+            g.setGradientFill(bg);
+            g.fillRect(Rectangle<float>(bx - bw * 0.5f, r.getY(), bw, h));
+        }
+        g.setGradientFill(ColourGradient(Colours::white.withAlpha(0.06f), 0.0f, r.getY(), Colours::transparentWhite, 0.0f, r.getY() + h * 0.5f, false));
+        g.fillRect(r);
+        g.setColour(Colours::white.withAlpha(0.16f));
+        g.drawHorizontalLine((int)r.getY() + 1, r.getX() + 2.0f, r.getRight() - 2.0f);
+        g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.35f), 0.0f, r.getBottom(), Colours::transparentBlack, 0.0f, r.getBottom() - 4.0f, false));
+        g.fillRect(r.withTop(r.getBottom() - 4.0f));
+        Random rnd(4711);                              /* a little dust, mostly near the edges */
+        for (int i = 0; i < 26; i++) {
+            float x = r.getX() + rnd.nextFloat() * w, y = r.getY() + rnd.nextFloat() * h;
+            float edge = jmin(jmin(x - r.getX(), r.getRight() - x), jmin(y - r.getY(), r.getBottom() - y));
+            if (edge > 18.0f && rnd.nextFloat() < 0.7f)
+                continue;
+            float s = rnd.nextFloat() < 0.9f ? 0.6f + rnd.nextFloat() * 0.6f : 1.3f + rnd.nextFloat() * 0.8f;
+            g.setColour(Colours::white.withAlpha(0.10f + rnd.nextFloat() * 0.14f));
+            g.fillEllipse(x, y, s, s * (0.7f + rnd.nextFloat() * 0.5f));
         }
     }
     void mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w) override
@@ -1163,16 +1216,16 @@ void Panel::writeDialog()
 /* ------------------------------------------------------------------------------- the build --- */
 namespace L
 {
-/* the places (panel units). The top: LFOs, MOD, SETTINGS / MEMORY, CLOCK, ARPEGGIATOR, STEP SEQ, EFFECT / REVERB; the
+/* the places (panel units). The top: LFOs, MOD, SETTINGS / MEMORY, CLOCK, ARPEGGIATOR, EFFECT / REVERB; the
  * plates: OSCILLATORS, MIXER, FILTER, ENVELOPES; the bottom row */
 constexpr float R1 = 108, R2 = 222;              /* the top's two rows */
 constexpr float O1 = 352, O2 = 458;              /* the plates' two rows */
 constexpr float BOT = 588;                       /* the bottom row's buttons */
 constexpr float LX = 96;                         /* the left column */
-constexpr float LV1 = 332, LV2 = 419, LV3 = 506;  /* its lower three: VINTAGE, VOICE SPREAD, GLIDE */
+constexpr float LV1 = 340, LV2 = 421, LV3 = 502;  /* its lower three: VINTAGE, VOICE SPREAD, GLIDE */
 constexpr float ENVX[5] = {1236, 1336, 1436, 1536, 1636};
 constexpr float ENV_VEL = 1730;
-constexpr float FXX[6] = {1366, 1444, 1522, 1600, 1678, 1758};
+constexpr float FXX[6] = {1314, 1402, 1490, 1578, 1666, 1752};
 constexpr float PROG0 = 896, PROGD = 41.5f;      /* PROGRAM SELECT */
 } // namespace L
 
@@ -1333,7 +1386,7 @@ void Panel::build()
         button(722, 33, step(-1), [] { return false; });
         button(810, 33, step(1), [] { return false; });
         auto *o = add<Oled>(*this);
-        o->setBounds(Rectangle<float>(666, 60, 200, 118).toNearestInt());
+        o->setBounds(Rectangle<float>(666, 70, 200, 118).toNearestInt());
         oledView = o;
         encoder(712, 238, [this](int d) { selectTurn(d); });
         encoder(822, 238, [this](int d) { valueTurn(d); });
@@ -1381,20 +1434,6 @@ void Panel::build()
         leds({{1182.0f, R2 - 30.0f}, {1182.0f, R2 - 13.0f}, {1182.0f, R2 + 4.0f}}, [this](int i) { return proc.value(P_ARP_REPEAT) == 3 - i ? 1.0f : 0.0f; },
              [this](int i) { proc.setValue(P_ARP_REPEAT, proc.value(P_ARP_REPEAT) == 3 - i ? 0 : 3 - i); })->param = P(P_ARP_REPEAT);
     }
-    /* STEP SEQ */
-    button(1295, R1 - 6,
-           [this] {
-               bool rec = proc.recording.load();
-               proc.command(Fake5Processor::C_RECORD, rec ? 0 : 1);
-               openPage(rec && page == P_SEQ ? P_HOME : P_SEQ);
-           },
-           [this] { return proc.recording.load(); });
-    button(1295, R2 - 6,
-           [this] {
-               proc.setValue(P_SEQ_PLAY, proc.value(P_SEQ_PLAY) ? 0 : 1);
-               openPage(P_SEQ);
-           },
-           isOn(P_SEQ_PLAY))->param = P(P_SEQ_PLAY);
     /* EFFECT, REVERB */
     {
         button(FXX[0], R1 - 6, toggle(P_FX_ON), isOn(P_FX_ON))->param = P(P_FX_ON);
@@ -1430,11 +1469,11 @@ void Panel::build()
         button(470, (O1 + O2) * 0.5f - 6.0f, toggle(P_SYNC), isOn(P_SYNC))->param = P(P_SYNC);
     }
     /* MIXER */
-    knob(672, O1, P_O1_LEVEL);
-    button(722, O1 + 30, toggle(P_FM), isOn(P_FM))->param = P(P_FM);
-    knob(774, O1, P_SUB);
-    knob(672, O2, P_O2_LEVEL);
-    knob(774, O2, P_NOISE);
+    knob(668, O1, P_O1_LEVEL);
+    button(720, O1 + 30, toggle(P_FM), isOn(P_FM))->param = P(P_FM);
+    knob(772, O1, P_SUB);
+    knob(668, O2, P_O2_LEVEL);
+    knob(772, O2, P_NOISE);
     /* FILTER */
     knob(874, O1, P_RESO);
     knob(874, O2, P_DRIVE);
@@ -1602,6 +1641,13 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         g.addTransform(juce::AffineTransform::translation(0.0f, b.dy));
         paintBackgroundRaw(g, sc);
     }
+    /* the studio lamp to the synth's left, mirrored in the powder-coated metal (in the finished face's own place) */
+    float d = juce::jmin(sc, 2.0f);
+    if (sheen.isNull() || std::fabs(d - sheenDensity) > 0.01f) {
+        sheenDensity = d;
+        sheen = f5ui::makeSheen(W, H, d);
+    }
+    g.drawImage(sheen, juce::Rectangle<float>(0.0f, 0.0f, (float)W, (float)H), juce::RectanglePlacement::stretchToFit);
 }
 
 void Panel::paintBackgroundRaw(juce::Graphics &g, float sc)
@@ -1643,7 +1689,7 @@ void Panel::paintBackgroundRaw(juce::Graphics &g, float sc)
     };
 
     /* the top band's dividers */
-    for (float x : {150.0f, 470.0f, 578.0f, 948.0f, 1098.0f, 1262.0f, 1328.0f})
+    for (float x : {150.0f, 470.0f, 578.0f, 948.0f, 1098.0f, 1262.0f})
         vline(x, 22.0f, 278.0f);
     /* the left column */
     under(LX, R1 - 8, "VOLUME");
@@ -1681,7 +1727,7 @@ void Panel::paintBackgroundRaw(juce::Graphics &g, float sc)
     underB(912, 236, "load syx");
     underB(620, 236, "phone");
     {
-        auto o = Rectangle<float>(666, 60, 200, 118).expanded(5.0f);
+        auto o = Rectangle<float>(666, 70, 200, 118).expanded(5.0f);
         g.setColour(Colour(0xff111214));
         g.fillRoundedRectangle(o, 4.0f);
         g.setColour(Colours::black);
@@ -1706,12 +1752,8 @@ void Panel::paintBackgroundRaw(juce::Graphics &g, float sc)
         small(1168, R1 - 30.0f + 17.0f * (float)i, String(3 - i), 9.0f);
         small(1168, R2 - 30.0f + 17.0f * (float)i, String(3 - i), 9.0f);
     }
-    /* STEP SEQ */
-    title(1295, 36, "STEP SEQ", 12.0f);
-    underB(1295, R1 - 6, "RECORD");
-    underB(1295, R2 - 6, "PLAY");
     /* EFFECT, REVERB: the line between with REVERB in it */
-    title(1560, 30, "EFFECT");
+    title(1531, 30, "EFFECT");
     underB(FXX[0], R1 - 6, "ON");
     under(FXX[1], R1 - 4, "TYPE", 31.0f);
     under(FXX[2], R1, "TIME");
@@ -1721,10 +1763,10 @@ void Panel::paintBackgroundRaw(juce::Graphics &g, float sc)
     {
         float y = 160.0f;
         auto f = font(Face::title, 13.5f).withExtraKerningFactor(0.06f);
-        float tw = textWidth(f, "REVERB"), cx = 1556.0f;
+        float tw = textWidth(f, "REVERB"), cx = 1531.0f;
         g.setColour(col::line.withAlpha(0.85f));
-        g.fillRect(Rectangle<float>(1340.0f, y - 0.7f, cx - tw * 0.5f - 10.0f - 1340.0f, 1.4f));
-        g.fillRect(Rectangle<float>(cx + tw * 0.5f + 10.0f, y - 0.7f, 1730.0f - (cx + tw * 0.5f + 10.0f), 1.4f));
+        g.fillRect(Rectangle<float>(1282.0f, y - 0.7f, cx - tw * 0.5f - 10.0f - 1282.0f, 1.4f));
+        g.fillRect(Rectangle<float>(cx + tw * 0.5f + 10.0f, y - 0.7f, 1780.0f - (cx + tw * 0.5f + 10.0f), 1.4f));
         title(cx, y, "REVERB");
     }
     underB(FXX[0], R2 - 6, "ON");
@@ -1776,21 +1818,21 @@ void Panel::paintBackgroundRaw(juce::Graphics &g, float sc)
     }
     /* MIXER */
     {
-        under(672, O1, "OSC 1");
-        under(774, O1, "OSC 1 SUB");
-        under(672, O2, "OSC 2");
-        under(774, O2, "NOISE");
-        small(741, O2 + 26.0f, "pink", 7.5f);
-        small(809, O2 + 26.0f, "white", 7.5f);
-        small(774, O2 - 40.0f, "0", 9.5f);
+        under(668, O1, "OSC 1");
+        under(772, O1, "OSC 1 SUB");
+        under(668, O2, "OSC 2");
+        under(772, O2, "NOISE");
+        small(742, O2 + 26.0f, "pink", 7.5f);
+        small(801, O2 + 26.0f, "white", 7.5f);
+        small(772, O2 - 40.0f, "0", 9.5f);
         /* FM 2>1: from OSC 2 up to the button */
         g.setColour(col::legend);
         Path p;
-        p.startNewSubPath(700.0f, O2 - 4.0f);
-        p.lineTo(722.0f, O2 - 4.0f);
-        p.lineTo(722.0f, O1 + 62.0f);
+        p.startNewSubPath(698.0f, O2 - 4.0f);
+        p.lineTo(720.0f, O2 - 4.0f);
+        p.lineTo(720.0f, O1 + 62.0f);
         g.strokePath(p, PathStrokeType(1.3f));
-        g.drawArrow(Line<float>(722.0f, O1 + 70.0f, 722.0f, O1 + 46.0f), 1.3f, 6.0f, 6.0f);
+        g.drawArrow(Line<float>(720.0f, O1 + 70.0f, 720.0f, O1 + 46.0f), 1.3f, 6.0f, 6.0f);
         small(728, O1 + 60.0f, "FM 2>1", 8.5f, Justification::centredLeft);
     }
     /* FILTER */
@@ -1969,7 +2011,7 @@ std::vector<szoom::Section> Fake5Panel::zoomSections()
     };
     const T top[] = {{150, 470, "LFO 1: MONO  |  LFO 2: POLY", 310, 36}, {470, 578, "MOD", 524, 36}, {578, 948, "SETTINGS", 630, 36},
                      {578, 948, "MEMORY", 904, 36},  {948, 1098, "CLOCK", 1023, 36}, {1098, 1262, "ARPEGGIATOR", 1180, 36},
-                     {1262, 1328, "STEP SEQ", 1295, 36}, {1328, 1800, "EFFECT", 1560, 30}};
+                     {1262, 1800, "EFFECT", 1531, 30}};
     for (auto &s : top) {
         auto f = font(Face::title, juce::String(s.t) == "STEP SEQ" ? 12.0f : 13.5f).withExtraKerningFactor(0.06f);
         float tw = textWidth(f, s.t);

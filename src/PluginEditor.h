@@ -74,6 +74,8 @@ private:
     void build();
     void paintBackground(juce::Graphics &, float sc);
     void paintBackgroundRaw(juce::Graphics &, float sc);
+    juce::Image sheen;                       /* (the lamp's reflection in the metal, at its density) */
+    float sheenDensity = 0.0f;
     /* FAKE5's own arrangement: the synthesis plates on top, the controls' row under them (the layout is written in the
        order of the first panel; these move each band to its place) */
     static constexpr float BAND_S = 288.0f, BAND_E = 548.0f;

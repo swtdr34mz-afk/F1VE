@@ -106,9 +106,9 @@ void drawKnob(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, bool s
     }
     /* its shadow on the panel (the light from the upper left): soft, several layers */
     for (int i = 0; i < 6; i++) {
-        float s = rb * (1.04f + 0.09f * (float)i);
+        float s = rb * (1.03f + 0.055f * (float)i);    /* (kept inside the knob's square: no clipped edge on a dark plate) */
         g.setColour(Colours::black.withAlpha(0.13f - 0.018f * (float)i));
-        g.fillEllipse(Rectangle<float>(s * 2.0f, s * 2.0f).withCentre(c.translated(rb * (0.06f + 0.035f * (float)i), rb * (0.12f + 0.06f * (float)i))));
+        g.fillEllipse(Rectangle<float>(s * 2.0f, s * 2.0f).withCentre(c.translated(rb * (0.04f + 0.02f * (float)i), rb * (0.08f + 0.035f * (float)i))));
     }
     /* the skirt: black, knurled, its ribs catching the light toward the upper left */
     auto foot = Rectangle<float>(rb * 2.0f, rb * 2.0f).withCentre(c);
@@ -217,65 +217,84 @@ void drawKnobPointer(juce::Graphics &g, juce::Rectangle<float> r, float pos, Kno
 void drawButton(juce::Graphics &g, juce::Rectangle<float> r, bool lit, bool down, bool over)
 {
     using namespace juce;
-    const float rad = jmin(r.getWidth(), r.getHeight()) * 0.12f + 1.5f;
-    if (lit) {                                         /* its light on the panel round it */
-        g.setGradientFill(ColourGradient(Colour(0xffff2a10).withAlpha(0.40f), r.getCentreX(), r.getCentreY(), Colours::transparentBlack,
-                                         r.getRight() + r.getWidth() * 0.55f, r.getCentreY(), true));
-        g.fillEllipse(r.expanded(r.getWidth() * 0.6f, r.getHeight() * 0.8f));
+    /* the Take 5's key: a square soft-touch cap with a fine grid of dimples, lit from inside (cyan) */
+    const float rad = jmin(r.getWidth(), r.getHeight()) * 0.16f + 1.0f;
+    const Colour cy = col::cyan;
+    if (lit) {                                         /* its light spilling onto the panel round it */
+        auto c = r.getCentre();
+        float rr = jmax(r.getWidth(), r.getHeight());
+        ColourGradient halo(cy.withAlpha(0.55f), c.x, c.y, cy.withAlpha(0.0f), c.x + rr * 1.15f, c.y, true);
+        halo.addColour(0.30, cy.withAlpha(0.30f));
+        halo.addColour(0.60, cy.withAlpha(0.08f));
+        g.setGradientFill(halo);
+        g.fillEllipse(Rectangle<float>(rr * 2.3f, rr * 1.85f).withCentre(c));   /* (inside the key's component: no clipped edge) */
     }
-    /* the hole: a dark gap, its lower edge catching the light */
-    auto hole = r.expanded(2.2f);
-    g.setColour(Colours::white.withAlpha(0.07f));
-    g.fillRoundedRectangle(hole.translated(0.0f, 1.0f), rad + 2.0f);
-    g.setColour(Colour(0xff030303));
-    g.fillRoundedRectangle(hole, rad + 2.0f);
-    /* the key: raised, its sides below its face */
+    /* the hole: a dark gap, its lower lip catching the light (lit: the gap glows a little) */
+    auto hole = r.expanded(2.0f);
+    g.setColour(Colours::white.withAlpha(0.06f));
+    g.fillRoundedRectangle(hole.translated(0.0f, 1.0f), rad + 1.8f);
+    g.setColour(lit ? Colour(0xff06343d) : Colour(0xff030303));
+    g.fillRoundedRectangle(hole, rad + 1.8f);
+    /* the cap: raised, its sides below its face */
     auto key = r.translated(0.0f, down ? 0.9f : 0.0f);
     auto face = key.withTrimmedBottom(down ? 1.2f : 2.4f).reduced(0.6f, 0.0f);
-    g.setGradientFill(ColourGradient(lit ? Colour(0xff9a1408) : Colour(0xff1c1d20), key.getX(), key.getY(),
-                                     lit ? Colour(0xff4a0804) : Colour(0xff0b0b0c), key.getX(), key.getBottom(), false));
+    g.setGradientFill(ColourGradient(lit ? Colour(0xff0d6f84) : Colour(0xff1b1c1f), key.getX(), key.getY(),
+                                     lit ? Colour(0xff03313b) : Colour(0xff09090a), key.getX(), key.getBottom(), false));
     g.fillRoundedRectangle(key, rad);
-    if (lit) {
-        ColourGradient cg(Colour(0xffffc29a), face.getCentreX(), face.getCentreY() - face.getHeight() * 0.05f,
-                          Colour(0xffb0120a), face.getRight() + face.getWidth() * 0.05f, face.getBottom(), true);
-        cg.addColour(0.30, Colour(0xffff6a3c));
-        cg.addColour(0.62, Colour(0xffec2a12));
+    if (lit) {                                         /* the light inside: brightest at the middle, deeper to the edges */
+        ColourGradient cg(Colour(0xffe9feff), face.getCentreX(), face.getCentreY() - face.getHeight() * 0.06f, Colour(0xff0a7f9a),
+                          face.getRight() + face.getWidth() * 0.08f, face.getBottom(), true);
+        cg.addColour(0.22, Colour(0xffa4f6ff));
+        cg.addColour(0.55, cy);
+        cg.addColour(0.85, Colour(0xff14a9c8));
         g.setGradientFill(cg);
     } else {
-        ColourGradient cg(Colour(0xff45474c), face.getX(), face.getY(), Colour(0xff26272b), face.getX(), face.getBottom(), false);
-        cg.addColour(0.15, Colour(0xff3a3c40));
+        ColourGradient cg(Colour(0xff3c3e43), face.getX(), face.getY(), Colour(0xff222326), face.getX(), face.getBottom(), false);
+        cg.addColour(0.18, Colour(0xff34363a));
         g.setGradientFill(cg);
     }
     g.fillRoundedRectangle(face, rad);
-    {   /* the soft-touch surface: a fine, irregular grain */
+    {   /* the dimple grid: small square pits in rows, each with a dark upper and a light lower edge (lit: the light
+           shows brighter through the thin floor of each pit) */
         Graphics::ScopedSaveState ss(g);
         Path clip;
-        clip.addRoundedRectangle(face, rad);
+        clip.addRoundedRectangle(face.reduced(1.4f), rad * 0.8f);
         g.reduceClipRegion(clip);
-        Random rnd(1234);
-        int n = (int)(face.getWidth() * face.getHeight() * 0.35f);
+        const float pitch = jmax(2.2f, face.getWidth() / 9.0f), d = pitch * 0.5f;
+        const int nx = (int)(face.getWidth() / pitch), ny = (int)(face.getHeight() / pitch);
+        const float ox = face.getCentreX() - (float)(nx - 1) * pitch * 0.5f, oy = face.getCentreY() - (float)(ny - 1) * pitch * 0.5f;
+        for (int yi = 0; yi < ny; yi++)
+            for (int xi = 0; xi < nx; xi++) {
+                float x = ox + (float)xi * pitch - d * 0.5f, y = oy + (float)yi * pitch - d * 0.5f;
+                if (lit) {
+                    g.setColour(Colours::white.withAlpha(0.32f));
+                    g.fillRect(x, y + d * 0.5f, d, d * 0.5f);
+                    g.setColour(Colour(0xff064a5a).withAlpha(0.40f));
+                    g.fillRect(x, y, d, d * 0.4f);
+                } else {
+                    g.setColour(Colours::black.withAlpha(0.55f));
+                    g.fillRect(x, y, d, d * 0.55f);
+                    g.setColour(Colours::white.withAlpha(0.10f));
+                    g.fillRect(x, y + d * 0.6f, d, d * 0.4f);
+                }
+            }
+        Random rnd(1234);                              /* (and the soft-touch grain over it) */
+        int n = (int)(face.getWidth() * face.getHeight() * 0.25f);
         for (int i = 0; i < n; i++) {
             float x = face.getX() + rnd.nextFloat() * face.getWidth(), y = face.getY() + rnd.nextFloat() * face.getHeight();
-            bool light = rnd.nextBool();
-            g.setColour(light ? Colours::white.withAlpha(lit ? 0.10f : 0.045f) : Colours::black.withAlpha(lit ? 0.10f : 0.16f));
+            g.setColour(rnd.nextBool() ? Colours::white.withAlpha(lit ? 0.08f : 0.035f) : Colours::black.withAlpha(lit ? 0.06f : 0.12f));
             g.fillRect(x, y, 0.7f, 0.7f);
         }
-        /* a slight hollow in the face: darker toward its middle, as a concave key */
-        ColourGradient dish(Colours::transparentBlack, face.getCentreX(), face.getY(), Colours::black.withAlpha(lit ? 0.0f : 0.10f),
-                            face.getCentreX(), face.getCentreY(), false);
-        dish.addColour(1.0, Colours::transparentBlack);
-        g.setGradientFill(dish);
-        g.fillRect(face);
     }
-    /* the bevel: the top and left edges lit, a soft sheen along the top */
-    g.setColour(Colours::white.withAlpha(lit ? 0.45f : 0.20f));
+    /* the bevel: the top edge lit, a soft sheen along the top */
+    g.setColour(Colours::white.withAlpha(lit ? 0.55f : 0.18f));
     g.drawLine(face.getX() + rad, face.getY() + 0.7f, face.getRight() - rad, face.getY() + 0.7f, 1.0f);
-    g.setColour(Colours::white.withAlpha(lit ? 0.18f : 0.07f));
+    g.setColour(Colours::white.withAlpha(lit ? 0.20f : 0.06f));
     g.drawLine(face.getX() + 0.8f, face.getY() + rad, face.getX() + 0.8f, face.getBottom() - rad, 0.8f);
-    g.setGradientFill(ColourGradient(Colours::white.withAlpha(lit ? 0.22f : 0.08f), face.getX(), face.getY(),
-                                     Colours::transparentWhite, face.getX(), face.getY() + face.getHeight() * 0.4f, false));
-    g.fillRoundedRectangle(face.reduced(1.2f).withHeight(face.getHeight() * 0.4f), rad * 0.8f);
-    g.setColour(Colours::black.withAlpha(0.55f));
+    g.setGradientFill(ColourGradient(Colours::white.withAlpha(lit ? 0.18f : 0.07f), face.getX(), face.getY(),
+                                     Colours::transparentWhite, face.getX(), face.getY() + face.getHeight() * 0.42f, false));
+    g.fillRoundedRectangle(face.reduced(1.2f).withHeight(face.getHeight() * 0.42f), rad * 0.8f);
+    g.setColour(lit ? Colour(0xff02262e).withAlpha(0.7f) : Colours::black.withAlpha(0.55f));
     g.drawRoundedRectangle(key, rad, 0.8f);
     if (over && !down) {
         g.setColour(Colours::white.withAlpha(0.06f));
@@ -289,13 +308,13 @@ void drawLed(juce::Graphics &g, juce::Point<float> c, float s, float level)
     level = jlimit(0.0f, 1.0f, level);
     const float rr = s * 0.5f;
     if (level > 0.02f) {
-        g.setGradientFill(ColourGradient(Colour(0xffff3a1a).withAlpha(0.62f * level), c.x, c.y, Colours::transparentBlack, c.x + s * 2.4f, c.y, true));
+        g.setGradientFill(ColourGradient(col::cyan.withAlpha(0.62f * level), c.x, c.y, Colours::transparentBlack, c.x + s * 2.4f, c.y, true));
         g.fillEllipse(Rectangle<float>(s * 4.8f, s * 4.8f).withCentre(c));
     }
     g.setColour(Colours::black.withAlpha(0.75f));
     g.fillEllipse(Rectangle<float>(rr * 2.5f, rr * 2.5f).withCentre(c.translated(0.2f, 0.5f)));
-    ColourGradient cg(Colour(0xff5a1712).interpolatedWith(Colour(0xffffd0a8), level), c.x - rr * 0.3f, c.y - rr * 0.35f,
-                      Colour(0xff250806).interpolatedWith(Colour(0xffe8200c), level), c.x + rr, c.y + rr, true);
+    ColourGradient cg(Colour(0xff12333b).interpolatedWith(Colour(0xffe2fdff), level), c.x - rr * 0.3f, c.y - rr * 0.35f,
+                      Colour(0xff061317).interpolatedWith(Colour(0xff14b8d8), level), c.x + rr, c.y + rr, true);
     g.setGradientFill(cg);
     g.fillEllipse(Rectangle<float>(rr * 2.0f, rr * 2.0f).withCentre(c));
     g.setColour(Colours::white.withAlpha(0.35f + 0.3f * level));
@@ -588,7 +607,7 @@ void drawWear(juce::Graphics &g, juce::Rectangle<float> r, float px, const std::
         cg.addColour(0.62, Colours::white.withAlpha(0.03f + 0.02f * rnd.nextFloat()));
         g.setGradientFill(cg);
         g.fillEllipse(Rectangle<float>(rr * 3.2f, rr * 3.2f).withCentre(c));
-        for (int k = 0; k < 22; k++) {
+        for (int k = 0; k < 10; k++) {
             float a0 = rnd.nextFloat() * 6.283f, len = 0.3f + rnd.nextFloat() * 1.1f, rad = rr * (0.85f + rnd.nextFloat() * 0.6f);
             Path p;
             p.addCentredArc(c.x, c.y, rad, rad, 0.0f, a0, a0 + len, true);
@@ -610,7 +629,7 @@ void drawWear(juce::Graphics &g, juce::Rectangle<float> r, float px, const std::
             g.drawLine(xx - w * 0.2f, yy, xx + w * 0.2f, yy, px);
         }
     }
-    for (int i = 0; i < 240; i++) {
+    for (int i = 0; i < 90; i++) {                    /* (fewer scratches: a cared-for panel) */
         auto a = P(rnd.nextFloat(), rnd.nextFloat());
         float len = rnd.nextFloat() < 0.85f ? 4.0f + rnd.nextFloat() * 30.0f : 30.0f + rnd.nextFloat() * 120.0f;
         float ang = rnd.nextFloat() < 0.6f ? -0.3f + rnd.nextFloat() * 0.6f : rnd.nextFloat() * 3.14f;
@@ -620,7 +639,7 @@ void drawWear(juce::Graphics &g, juce::Rectangle<float> r, float px, const std::
         p.quadraticTo((a + b) * 0.5f + Point<float>(rnd.nextFloat() - 0.5f, rnd.nextFloat() - 0.5f) * len * 0.15f, b);
         float w = px * (1.0f + rnd.nextFloat() * 0.6f);
         PathStrokeType st(w, PathStrokeType::curved, PathStrokeType::rounded);
-        g.setColour(Colours::black.withAlpha(0.22f));
+        g.setColour(Colours::black.withAlpha(0.16f));
         g.strokePath(p, st, AffineTransform::translation(w * 0.7f, w * 0.7f));
         g.setColour(Colour(0xffc4c1b8).withAlpha(len > 50.0f ? 0.03f + 0.035f * rnd.nextFloat() : 0.045f + 0.09f * rnd.nextFloat()));
         g.strokePath(p, st);
@@ -756,4 +775,94 @@ void drawWaveIcon(juce::Graphics &g, juce::Rectangle<float> r, int shape, float 
     }
     g.strokePath(p, PathStrokeType(thick, PathStrokeType::mitered, PathStrokeType::square));
 }
+
+/* ------------------------------------------------------------------------- each part's own wear --- */
+/* a knob's: how much it has been turned (seed: its place) - a thumb's shine on the cap, the skirt's crests polished at
+ * one side, grime and a little dust in its ribs */
+void drawKnobWear(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, int seed)
+{
+    using namespace juce;
+    Random rnd(seed * 7919 + 17);
+    const float d = jmin(r.getWidth(), r.getHeight()), R = d * 0.5f;
+    const Point<float> c = r.getCentre();
+    const bool big = kind == KnobKind::big;
+    const float rb = R * (big ? 0.66f : 0.70f), ro = rb * (big ? 0.58f : 0.64f), rc = ro * 0.86f;
+    const float used = 0.15f + 0.85f * std::pow(rnd.nextFloat(), 1.4f);
+    {   /* the thumb's shine on the cap */
+        float a = rnd.nextFloat() * 6.283f;
+        auto p = c.getPointOnCircumference(rc * 0.45f, a);
+        ColourGradient cg(Colours::white.withAlpha(0.10f * used), p.x, p.y, Colours::white.withAlpha(0.0f), p.x + rc * 0.75f, p.y, true);
+        g.setGradientFill(cg);
+        g.fillEllipse(Rectangle<float>(rc * 1.5f, rc * 1.5f).withCentre(p));
+    }
+    {   /* the skirt's crests rubbed bright where the fingers grip */
+        float a = rnd.nextFloat() * 6.283f, len = 0.8f + rnd.nextFloat() * 1.4f;
+        Path arc;
+        arc.addCentredArc(c.x, c.y, (ro + rb) * 0.5f, (ro + rb) * 0.5f, 0.0f, a, a + len, true);
+        g.setColour(Colours::white.withAlpha(0.06f * used));
+        g.strokePath(arc, PathStrokeType((rb - ro) * 0.7f));
+    }
+    for (int i = 0, n = (int)(6 + 26 * used); i < n; i++) {   /* grime in the ribs, a few dust specks */
+        float a = rnd.nextFloat() * 6.283f, rr = ro + (rb - ro) * (0.15f + 0.8f * rnd.nextFloat());
+        auto p = c.getPointOnCircumference(rr, a);
+        bool dust = rnd.nextFloat() < 0.35f;
+        g.setColour(dust ? Colour(0xffb9b4a8).withAlpha(0.18f + 0.2f * rnd.nextFloat()) : Colours::black.withAlpha(0.35f));
+        float s = 0.5f + rnd.nextFloat() * (dust ? 0.9f : 1.3f);
+        g.fillEllipse(p.x, p.y, s, s);
+    }
+}
+
+/* a key's: its soft-touch worn smooth (a faint shine) in the middle, grime at its foot, now and then a scuff */
+void drawButtonWear(juce::Graphics &g, juce::Rectangle<float> face, bool lit, int seed)
+{
+    using namespace juce;
+    Random rnd(seed * 104729 + 5);
+    const float used = 0.1f + 0.9f * std::pow(rnd.nextFloat(), 1.5f);
+    auto c = face.getCentre().translated((rnd.nextFloat() - 0.5f) * face.getWidth() * 0.25f, (rnd.nextFloat() - 0.4f) * face.getHeight() * 0.2f);
+    float rr = face.getWidth() * (0.28f + 0.15f * rnd.nextFloat());
+    g.setGradientFill(ColourGradient(Colours::white.withAlpha((lit ? 0.06f : 0.09f) * used), c.x, c.y, Colours::white.withAlpha(0.0f), c.x + rr, c.y, true));
+    g.fillEllipse(Rectangle<float>(rr * 2.0f, rr * 1.4f).withCentre(c));
+    g.setGradientFill(ColourGradient(Colours::black.withAlpha(0.0f), 0.0f, face.getBottom() - face.getHeight() * 0.3f, Colours::black.withAlpha(0.18f * used), 0.0f,
+                                     face.getBottom(), false));
+    g.fillRect(face.withTop(face.getBottom() - face.getHeight() * 0.3f).reduced(1.5f, 0.0f));
+    if (rnd.nextFloat() < 0.35f * used + 0.1f) {
+        float x = face.getX() + face.getWidth() * (0.2f + 0.6f * rnd.nextFloat()), y = face.getY() + face.getHeight() * (0.25f + 0.5f * rnd.nextFloat());
+        float len = 2.0f + rnd.nextFloat() * 5.0f, ang = (rnd.nextFloat() - 0.5f) * 1.2f;
+        g.setColour(Colours::white.withAlpha(0.10f + 0.08f * rnd.nextFloat()));
+        g.drawLine(x, y, x + std::cos(ang) * len, y + std::sin(ang) * len, 0.6f);
+    }
+}
+
+/* ------------------------------------------------------------------------- the lamp in the metal --- */
+/* A studio lamp to the synth's left, seen in the powder coat: not a beam, its reflection. The coat is matte, so the lamp
+ * is no sharp spot but a broad, soft brightening where the angle mirrors it (low on the left, falling off across the
+ * panel), the coat's grain showing through it. Made once per density as a white layer whose alpha is the light. */
+juce::Image makeSheen(int w, int h, float density)
+{
+    using namespace juce;
+    const int W = jmax(1, (int)std::ceil((float)w * density)), H = jmax(1, (int)std::ceil((float)h * density));
+    Image im(Image::ARGB, W, H, true);
+    Image::BitmapData bd(im, Image::BitmapData::writeOnly);
+    uint32_t seed = 0x9e3779b9u;
+    auto rnd = [&seed] {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        return (float)(seed & 0xffffff) / 16777216.0f;
+    };
+    const float cx = 0.02f, cy = 0.40f;             /* (the reflection's middle, in the panel's fractions) */
+    for (int y = 0; y < H; y++) {
+        float fy = ((float)y / (float)H - cy) / 0.95f;
+        for (int x = 0; x < W; x++) {
+            float fx = ((float)x / (float)W - cx) / 0.55f;
+            float lobe = std::exp(-(fx * fx + fy * fy));   /* the broad glow */
+            float core = std::exp(-(fx * fx * 4.0f + fy * fy * 2.5f));   /* its brighter middle */
+            /* a matte satin coat: the lamp a broad soft brightening, the coat's own grain barely breaking it up */
+            float a = (0.085f * lobe + 0.055f * core) * (0.9f + 0.2f * rnd());
+            bd.setPixelColour(x, y, Colour(0xfff4f2ee).withAlpha(jlimit(0.0f, 0.6f, a)));
+        }
+    }
+    return im;
+}
+
 } // namespace f5ui
