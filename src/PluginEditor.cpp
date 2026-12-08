@@ -1221,7 +1221,8 @@ namespace L
 constexpr float R1 = 108, R2 = 222;              /* the top's two rows */
 constexpr float O1 = 352, O2 = 458;              /* the plates' two rows */
 constexpr float BOT = 588;                       /* the bottom row's buttons */
-constexpr float OCT_DY = 9;                      /* the OCTAVE switches a little lower: their +2 clear of the plate's edge */
+/* the OCTAVE switches a little lower (their +2 clear of the plate's edge), OSC 2's lower still (room between the two) */
+constexpr float octDy(int osc) { return osc ? 21.0f : 9.0f; }
 constexpr float LX = 96;                         /* the left column */
 constexpr float LV1 = 340, LV2 = 421, LV3 = 502;  /* its lower three: VINTAGE, VOICE SPREAD, GLIDE */
 constexpr float ENVX[5] = {1236, 1336, 1436, 1536, 1636};
@@ -1455,10 +1456,10 @@ void Panel::build()
         for (int o = 0; o < 2; o++) {
             float y = o ? O2 : O1;
             int oct = o ? P_O2_OCT : P_O1_OCT;
-            knob(262, y + OCT_DY, oct, KnobKind::plain);
+            knob(262, y + octDy(o), oct, KnobKind::plain);
             std::vector<juce::Point<float>> pts;
             for (int i = 0; i < 5; i++)                   /* the octave's LEDs in an arc over its upper left */
-                pts.push_back(juce::Point<float>(262.0f, y + OCT_DY).getPointOnCircumference(40.0f, -1.45f + 0.36f * (float)i));
+                pts.push_back(juce::Point<float>(262.0f, y + octDy(o)).getPointOnCircumference(40.0f, -1.45f + 0.36f * (float)i));
             leds(pts, [this, oct](int i) { return proc.value(oct) == i - 2 ? 1.0f : 0.0f; },
                  [this, oct](int i) {
                      proc.setValue(oct, i - 2);
@@ -1800,10 +1801,10 @@ void Panel::paintBackgroundRaw(juce::Graphics &g, float sc)
                 g.addTransform(AffineTransform::rotation(-MathConstants<float>::halfPi, 182.0f, y));
                 drawLegend(g, o ? "OSC 2" : "OSC 1", C(182.0f, y, 70.0f, 16.0f), 12.5f);
             }
-            under(262, y + OCT_DY, "OCTAVE");
+            under(262, y + octDy(o), "OCTAVE");
             static const char *const OCT[5] = {"-2", "-1", "0", "+1", "+2"};
             for (int i = 0; i < 5; i++) {
-                auto p = Point<float>(262.0f, y + OCT_DY).getPointOnCircumference(55.0f, -1.45f + 0.36f * (float)i);
+                auto p = Point<float>(262.0f, y + octDy(o)).getPointOnCircumference(55.0f, -1.45f + 0.36f * (float)i);
                 small(p.x, p.y, OCT[i], 8.5f);
             }
             under(382, y, "PITCH");
