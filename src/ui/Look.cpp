@@ -91,7 +91,7 @@ static KGeo knobGeo(juce::Rectangle<float> r, KnobKind kind)
     k.c = r.getCentre();
     k.rb = R * (k.big ? 0.66f : 0.70f);
     if (k.big) {
-        k.rs = k.rb * 0.76f;
+        k.rs = k.rb * 0.64f;
         k.cs = k.c.translated(0.0f, k.rb * 0.035f);
         k.rk = k.rs * 0.5026f;
         k.cc = k.cs;
@@ -196,18 +196,15 @@ void drawKnob(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, bool s
                     if (rr > 1.0f)
                         continue;
                     float cd = std::cos(std::atan2(dy, dx) - lamp);
-                    /* the surface's slope: the lip rounds over from flat (rr 1) to steep (rr ~0.8), the cup below */
-                    float u = jlimit(0.0f, 1.0f, (1.0f - rr) / 0.22f);              /* 0 at the edge, 1 down the wall */
-                    float tilt = std::sin(u * MathConstants<float>::halfPi);        /* how far the lip faces outward */
-                    float lit = 0.5f + 0.5f * cd;
-                    float v = 0.035f + 0.05f * (1.0f - tilt)                         /* the flat top a touch lighter */
-                              + 0.26f * std::pow(jmax(0.0f, cd), 2.0f) * std::exp(-std::pow((u - 0.45f) / 0.28f, 2.0f))
-                              + 0.05f * lit * (rr < 0.8f ? 1.0f : 0.0f) * (1.0f - lit) * 0.0f;
-                    /* inside the cup: the near wall (lower right) faces the lamp, the far wall in shade */
-                    if (rr < 0.8f) {
-                        float w = jlimit(0.0f, 1.0f, (0.8f - rr) / 0.1f);
-                        v = v * (1.0f - w) + w * (0.03f + 0.06f * (0.5f - 0.5f * cd));
-                    }
+                    /* a smooth black bell, as on the Take 5: from the panel it swells up toward the knob, steepest
+                     * halfway - the slope facing the lamp (upper left) takes a broad soft sheen, the far slope falls
+                     * into shade; no lip, no edge, the knob simply standing on it */
+                    float u = jlimit(0.0f, 1.0f, (1.0f - rr) / 0.36f);              /* 0 at the panel, 1 at the knob */
+                    float slope = std::pow(std::sin(u * MathConstants<float>::pi * 0.92f), 0.9f);
+                    float v = 0.045f + 0.012f * u
+                              + 0.30f * std::pow(jmax(0.0f, cd), 1.6f) * slope
+                              + 0.05f * std::exp(-std::pow((u - 0.35f) / 0.2f, 2.0f)) * jmax(0.0f, cd)
+                              - 0.035f * jmax(0.0f, -cd) * slope;
                     float edge = jlimit(0.0f, 1.0f, (1.0f - rr) * rb * dens / 1.2f);
                     float g8 = jlimit(0.0f, 1.0f, v);
                     bd.setPixelColour(x, y, Colour::fromFloatRGBA(g8, g8, g8 * 1.03f, edge));
@@ -219,8 +216,8 @@ void drawKnob(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, bool s
         g.drawEllipse(dish, jmax(0.8f, d * 0.01f));
         {   /* the knob's shadow in the cup: one soft falloff, down and to the right */
             auto sc = G.cs.translated(G.rs * 0.05f, G.rs * 0.09f);
-            ColourGradient sh(Colours::black.withAlpha(0.55f), sc.x, sc.y, Colours::black.withAlpha(0.0f), sc.x + G.rs * 1.28f, sc.y, true);
-            sh.addColour(0.72, Colours::black.withAlpha(0.45f));
+            ColourGradient sh(Colours::black.withAlpha(0.45f), sc.x, sc.y, Colours::black.withAlpha(0.0f), sc.x + G.rs * 1.22f, sc.y, true);
+            sh.addColour(0.75, Colours::black.withAlpha(0.30f));
             g.setGradientFill(sh);
             g.fillEllipse(Rectangle<float>(G.rs * 2.56f, G.rs * 2.56f).withCentre(sc));
         }
