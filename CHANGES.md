@@ -8,6 +8,10 @@ Discord post follow.
 
 ## Unreleased
 
+- The knobs are now a photo of a real Take 5 knob, seen from straight above, each with its own grey, wear and dust - CUTOFF too, in its black cup
+- The pointer a grey ridge across the cap, running on down the skirt
+- The EFFECT row a little higher, its names clear of the REVERB line
+
 ## 1.9.1
 - The OCTAVE switches sit lower: their +2 clear of the plate's edge and more room between the two
 - Knobs, encoders and keys of each row on one line, their names on one baseline; TRANSPOSE LEDs between its two keys
