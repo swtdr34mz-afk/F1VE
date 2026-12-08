@@ -585,6 +585,50 @@ public:
             g.drawText(String(it + 2) + ". " + es[(size_t)it + 1].label, in, Justification::centredLeft, true);
         }
     }
+    /* the glass over it: a studio lamp's soft reflections and a little dust (fixed, as dust on a real screen) */
+    void paintOverChildren(juce::Graphics &g) override
+    {
+        using namespace juce;
+        auto r = getLocalBounds().toFloat();
+        Graphics::ScopedSaveState ss(g);
+        Path clip;
+        clip.addRoundedRectangle(r, 2.0f);
+        g.reduceClipRegion(clip);
+        {   /* a wide soft band across the glass from the upper left */
+            ColourGradient band(Colours::white.withAlpha(0.0f), r.getX(), r.getY(), Colours::white.withAlpha(0.0f), r.getX() + r.getWidth() * 0.75f,
+                                r.getBottom(), false);
+            band.addColour(0.30, Colours::white.withAlpha(0.0f));
+            band.addColour(0.42, Colours::white.withAlpha(0.09f));
+            band.addColour(0.50, Colours::white.withAlpha(0.13f));
+            band.addColour(0.60, Colours::white.withAlpha(0.0f));
+            g.setGradientFill(band);
+            g.fillRect(r);
+        }
+        {   /* the lamp itself, a soft bright spot near the top right */
+            float cx = r.getX() + r.getWidth() * 0.80f, cy = r.getY() + r.getHeight() * 0.12f, rr = r.getWidth() * 0.26f;
+            ColourGradient spot(Colours::white.withAlpha(0.22f), cx, cy, Colours::white.withAlpha(0.0f), cx + rr, cy, true);
+            spot.addColour(0.4, Colours::white.withAlpha(0.08f));
+            g.setGradientFill(spot);
+            g.fillEllipse(Rectangle<float>(rr * 2.2f, rr * 0.9f).withCentre({cx, cy}));
+        }
+        {   /* a faint second reflection low on the left */
+            float cx = r.getX() + r.getWidth() * 0.12f, cy = r.getBottom() - r.getHeight() * 0.10f, rr = r.getWidth() * 0.18f;
+            g.setGradientFill(ColourGradient(Colours::white.withAlpha(0.035f), cx, cy, Colours::white.withAlpha(0.0f), cx + rr, cy, true));
+            g.fillEllipse(Rectangle<float>(rr * 2.0f, rr * 0.8f).withCentre({cx, cy}));
+        }
+        Random rnd(4711);                              /* dust: mostly specks, a few soft flecks, more toward the edges */
+        for (int i = 0; i < 110; i++) {
+            float x = r.getX() + rnd.nextFloat() * r.getWidth(), y = r.getY() + rnd.nextFloat() * r.getHeight();
+            float edge = jmin(jmin(x - r.getX(), r.getRight() - x), jmin(y - r.getY(), r.getBottom() - y));
+            if (edge > 22.0f && rnd.nextFloat() < 0.5f)
+                continue;
+            float s = rnd.nextFloat() < 0.85f ? 0.6f + rnd.nextFloat() * 0.7f : 1.4f + rnd.nextFloat() * 1.4f;
+            g.setColour(Colours::white.withAlpha(0.18f + rnd.nextFloat() * 0.25f));
+            g.fillEllipse(x, y, s, s * (0.7f + rnd.nextFloat() * 0.5f));
+        }
+        g.setColour(Colours::white.withAlpha(0.10f));  /* (the glass's edge) */
+        g.drawRoundedRectangle(r.reduced(0.5f), 2.0f, 0.8f);
+    }
     void mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w) override
     {
         int d = w.deltaY > 0 ? 1 : w.deltaY < 0 ? -1 : 0;

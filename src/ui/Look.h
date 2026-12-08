@@ -17,7 +17,7 @@ inline float printScale = 1.0f;
 inline float legendSize(float s) { return printScale > 1.0f ? juce::jmax(s * printScale, juce::jmin(14.5f, s * 1.5f)) : s; }
 namespace col
 {
-const juce::Colour panel{0xff1b2d38}, plate{0xff6b4f3d}, plateDark{0xff4f3a2e}, legend{0xfff3f3ef}, dim{0xff9a9c9f},
+const juce::Colour panel{0xff3b4757}, plate{0xff1d1e21}, plateDark{0xff111214}, cyan{0xff2fe3ff}, legend{0xfff3f3ef}, dim{0xff9a9c9f},
     line{0xffd9d9d4}, orange{0xff33c9b2}, red{0xffff2a14}, oledBg{0xff02040a}, oled{0xffaee0ff}, oledDim{0xff4d6f88};
 }
 
