@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- The OCTAVE switches sit a little lower, their +2 clear of the plate's edge
 
 ## 1.9.0
 - New look after the Take 5's colours, the other way round: black sections on the blue panel
