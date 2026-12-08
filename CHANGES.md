@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.9.1
 - The OCTAVE switches sit lower: their +2 clear of the plate's edge and more room between the two
 - Knobs, encoders and keys of each row on one line, their names on one baseline; TRANSPOSE LEDs between its two keys
 - VINTAGE, VOICE SPREAD and GLIDE spaced out further
