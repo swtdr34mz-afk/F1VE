@@ -22,6 +22,7 @@ public:
     explicit Fake5Panel(Fake5Processor &);
     ~Fake5Panel() override;
     void paint(juce::Graphics &) override;
+    void paintOverChildren(juce::Graphics &) override;
 
     Fake5Processor &proc;
     szoom::Sharp sharp;                      /* (the section zoom: the shown section drawn sharp) */

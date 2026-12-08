@@ -603,31 +603,23 @@ public:
         clip.addRoundedRectangle(r, 2.0f);
         g.reduceClipRegion(clip);
         const float w = r.getWidth(), h = r.getHeight();
-        {   /* the window: a soft, slightly cool square of daylight, its frame's bars dark across it */
-            float wx = r.getX() + w * 0.72f, wy = r.getY() - h * 0.32f, ww = jmax(h * 0.9f, w * 0.30f), wh = h * 0.75f;
-            Rectangle<float> win(wx - ww * 0.5f, wy, ww, wh);
-            for (int i = 6; i >= 1; i--) {
-                g.setColour(Colour(0xffdfeaff).withAlpha(0.018f));
-                g.fillRoundedRectangle(win.expanded((float)i * h * 0.04f), h * 0.06f);
-            }
-            g.setColour(Colour(0xffe8f0ff).withAlpha(0.06f));
-            g.fillRect(win);
-            g.setColour(Colours::black.withAlpha(0.05f));
-            g.fillRect(win.withX(win.getCentreX() - 1.0f).withWidth(2.0f));
-            g.fillRect(win.withY(win.getCentreY() - 1.0f).withHeight(2.0f));
+        {   /* the window, far out of focus: a soft cool glow at the top right, no edges */
+            float cx = r.getX() + w * 0.74f, cy = r.getY() + h * 0.05f;
+            ColourGradient win(Colour(0xffe6efff).withAlpha(0.10f), cx, cy, Colour(0xffe6efff).withAlpha(0.0f), cx + w * 0.30f, cy, true);
+            win.addColour(0.45, Colour(0xffe6efff).withAlpha(0.05f));
+            g.setGradientFill(win);
+            g.fillEllipse(Rectangle<float>(w * 0.62f, h * 0.9f).withCentre({cx, cy}));
         }
-        {   /* the lamp's sheen: a soft diagonal band */
-            float bx = r.getX() + w * 0.18f, bw = w * 0.16f;
-            Path band;
-            band.startNewSubPath(bx, r.getBottom());
-            band.lineTo(bx + h * 0.9f, r.getY());
-            band.lineTo(bx + h * 0.9f + bw, r.getY());
-            band.lineTo(bx + bw, r.getBottom());
-            band.closeSubPath();
-            ColourGradient bg(Colours::white.withAlpha(0.0f), bx, r.getY(), Colours::white.withAlpha(0.0f), bx + bw + h * 0.45f, r.getY(), false);
-            bg.addColour(0.5, Colours::white.withAlpha(0.09f));
+        {   /* the lamp's sheen: a wide diagonal band, its edges fading out softly */
+            Graphics::ScopedSaveState s2(g);
+            g.addTransform(AffineTransform::shear(-0.55f, 0.0f).translated(h * 0.55f * 0.5f + r.getY() * 0.55f, 0.0f));
+            float bx = r.getX() + w * 0.30f, bw = w * 0.30f;
+            ColourGradient bg(Colours::white.withAlpha(0.0f), bx - bw * 0.5f, 0.0f, Colours::white.withAlpha(0.0f), bx + bw * 0.5f, 0.0f, false);
+            bg.addColour(0.30, Colours::white.withAlpha(0.025f));
+            bg.addColour(0.50, Colours::white.withAlpha(0.06f));
+            bg.addColour(0.70, Colours::white.withAlpha(0.025f));
             g.setGradientFill(bg);
-            g.fillPath(band);
+            g.fillRect(Rectangle<float>(bx - bw * 0.5f, r.getY(), bw, h));
         }
         g.setGradientFill(ColourGradient(Colours::white.withAlpha(0.06f), 0.0f, r.getY(), Colours::transparentWhite, 0.0f, r.getY() + h * 0.5f, false));
         g.fillRect(r);
@@ -1921,6 +1913,24 @@ void Panel::paintBackgroundRaw(juce::Graphics &g, float sc)
     /* the screws, and a few years of use over it all (worn round the knobs played most) */
     drawWear(g, face, 1.0f / sc, {Point<float>(990.0f, 402.0f), Point<float>(874.0f, O1), Point<float>(LX, R1 - 8.0f), Point<float>(822.0f, 238.0f),
                                   Point<float>(FXX[1], R2), Point<float>(1236.0f, O2)});
+}
+
+/* the room's light: a studio lamp to the left of the synth - the left of the panel lit, the light falling off across it,
+ * a warm touch in it; over everything (knobs and keys catch it too) */
+void Panel::paintOverChildren(juce::Graphics &g)
+{
+    using namespace juce;
+    auto r = getLocalBounds().toFloat();
+    const float w = r.getWidth(), h = r.getHeight();
+    const Point<float> lamp(r.getX() - w * 0.08f, r.getY() + h * 0.30f);
+    ColourGradient light(Colour(0xfffff1dc).withAlpha(0.16f), lamp.x, lamp.y, Colour(0xfffff1dc).withAlpha(0.0f), lamp.x + w * 0.72f, lamp.y, true);
+    light.addColour(0.25, Colour(0xfffff1dc).withAlpha(0.09f));
+    light.addColour(0.55, Colour(0xfffff1dc).withAlpha(0.025f));
+    g.setGradientFill(light);
+    g.fillRect(r);
+    ColourGradient fall(Colours::black.withAlpha(0.0f), r.getX() + w * 0.45f, 0.0f, Colours::black.withAlpha(0.14f), r.getRight(), 0.0f, false);
+    g.setGradientFill(fall);                           /* (the far side in the lamp's shadow) */
+    g.fillRect(r);
 }
 
 void Panel::paint(juce::Graphics &g)
