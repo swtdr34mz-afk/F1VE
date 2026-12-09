@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- MPE: switch it on in the program menu - each note its own pitch bend (48 semitones), pressure and slide (CC 74); saved with the project
 
 ## 1.9.4
 - The 1.9.3 changes (PROGRAM SELECT like the original) with their downloads: 1.9.3 itself went out without them
