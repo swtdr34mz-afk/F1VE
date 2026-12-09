@@ -8,6 +8,7 @@ Discord post follow.
 
 ## Unreleased
 
+## 1.9.4
 - The 1.9.3 changes (PROGRAM SELECT like the original) with their downloads: 1.9.3 itself went out without them
 
 ## 1.9.3
