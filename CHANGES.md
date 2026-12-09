@@ -8,6 +8,8 @@ Discord post follow.
 
 ## Unreleased
 
+- The 1.9.3 changes (PROGRAM SELECT like the original) with their downloads: 1.9.3 itself went out without them
+
 ## 1.9.3
 - PROGRAM SELECT like the original: small square keys in groups of four, the numbers further below them, PROGRAM SELECT centred under the row; all names of the bottom row on one line
 
