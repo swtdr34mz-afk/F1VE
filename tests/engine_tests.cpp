@@ -96,6 +96,11 @@ int main(int argc, char **argv)
     const int NP = (int)progs.size();
     const Program *PR = progs.data();
     std::printf("%d factory programs, %d in all\n", NFACTORY, NP);
+    /* the factory: the INIT PATCH and three SIGNATURE sounds (a poly, a pad, a bass); the old bank kept as LEGACY */
+    CHECK(NFACTORY == 4 && std::strcmp(FACTORY[0].name, "Init Patch") == 0, "factory: %d programs, first %s", NFACTORY, FACTORY[0].name);
+    for (int i = 1; i < NFACTORY; i++)
+        CHECK(std::strncmp(FACTORY[i].name, "SIG ", 4) == 0, "factory %d not a SIGNATURE sound: %s", i, FACTORY[i].name);
+    CHECK(NLEGACY > 16, "legacy bank: only %d programs", NLEGACY);
     /* every program, three rates */
     const double rates[3] = {44100.0, 48000.0, 96000.0};
     for (double sr : rates)
@@ -203,8 +208,8 @@ int main(int argc, char **argv)
         Engine a, b;
         a.prepare(44100.0);
         b.prepare(44100.0);
-        a.setProgram(FACTORY[3]);
-        b.setProgram(FACTORY[3]);
+        a.setProgram(LEGACY[3]);
+        b.setProgram(LEGACY[3]);
         chord(a, true);
         chord(b, true);
         std::vector<float> L1(44100), R1(44100), L2(44100), R2(44100);
@@ -409,7 +414,7 @@ int main(int argc, char **argv)
         Engine e;
         e.prepare(48000.0);
         e.setVoices(10);
-        Program p = FACTORY[11];
+        Program p = LEGACY[11];
         e.setProgram(p);
         for (int n = 0; n < 10; n++)
             e.noteOn(40 + n * 4, 0.9f);

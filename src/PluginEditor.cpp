@@ -1996,10 +1996,27 @@ Fake5Editor::Fake5Editor(Fake5Processor &p) : AudioProcessorEditor(&p), proc(p),
         if (auto *k = dynamic_cast<Knob *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<Btn *>(&c)) f = k->tip(); else if (auto *k = dynamic_cast<Leds *>(&c)) f = k->tip();
         return f;
     });
+    if (welcome::pending("FAKE5")) {
+        welcome::Card::Info wi;
+        wi.plugin = "FAKE5";
+        wi.title = "F1VE";
+        wi.glow = f5ui::col::cyan;
+        for (int i = 1; i < f5::NFACTORY && i <= 3; i++)
+            wi.signature.add(juce::String(f5::FACTORY[i].name).fromFirstOccurrenceOf("SIG ", false, false));
+        welcomeCard = std::make_unique<welcome::Card>(wi);
+        welcomeCard->onClose = [sp = juce::Component::SafePointer<Fake5Editor>(this)] {
+            if (sp != nullptr)
+                sp->welcomeCard.reset();
+        };
+        addAndMakeVisible(*welcomeCard);
+        welcomeCard->setBounds(getLocalBounds());
+    }
 }
 
 void Fake5Editor::resized()
 {
+    if (welcomeCard != nullptr)
+        welcomeCard->setBounds(getLocalBounds());
     help.place(0.835f, 0.962f, 0.016f);
     placeHw();
     float s = (float)getWidth() / (float)Fake5Panel::W;

@@ -14,6 +14,7 @@
 #include "PluginProcessor.h"
 #include "ui/Look.h"
 #include "SectionZoom.h"
+#include "Welcome.h"
 
 class Fake5Panel : public juce::Component, private juce::Timer
 {
@@ -120,5 +121,7 @@ private:
     swtd::HelpButton help { "fake5" };
     /* TAKE 5: the hardware link's button (left of ?): its panel over the window */
     std::unique_ptr<juce::Component> hwButton;
+    /* the first start of a new player: the welcome card over everything (Welcome.h) */
+    std::unique_ptr<welcome::Card> welcomeCard;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Fake5Editor)
 };

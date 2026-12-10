@@ -34,8 +34,8 @@ struct FakeTake5 : Transport {
     {
         for (int b = 0; b < 16; b++)
             for (int p = 0; p < 16; p++) {
-                auto pr = f5::FACTORY[(b * 16 + p) % f5::NFACTORY];
-                std::snprintf(pr.name, f5::NAME_LEN, "B%d P%d %s", b + 1, p + 1, f5::FACTORY[(b * 16 + p) % f5::NFACTORY].name);
+                auto pr = f5::LEGACY[(b * 16 + p) % f5::NLEGACY];
+                std::snprintf(pr.name, f5::NAME_LEN, "B%d P%d %s", b + 1, p + 1, f5::LEGACY[(b * 16 + p) % f5::NLEGACY].name);
                 slot[b][p] = f5::take5ToRaw(pr);
                 for (size_t i : {13, 14, 15, 16, 17, 18, 300, 301, 2000, 4100})   /* (bytes FAKE5 does not know) */
                     slot[b][p][i] = (uint8_t)(rng() & 0xff);
@@ -133,7 +133,7 @@ int main(int argc, char **argv)
         loads++;
         f5::take5FromRaw(d.raw, loaded);
     };
-    f5::Program plugin = f5::FACTORY[7];
+    f5::Program plugin = f5::LEGACY[7];
     s.hooks.current = [&](const Dump *base, Bytes &raw) {
         raw = f5::take5ToRaw(plugin, base ? &base->raw : nullptr);
         return true;
@@ -148,7 +148,7 @@ int main(int argc, char **argv)
     std::printf("the sound being played\n");
     s.getCurrent();
     wait(s);
-    CHECK(loads == 1 && juce::String(loaded.name) == "B1 P4 " + juce::String(f5::FACTORY[3].name), "loaded %s", loaded.name);
+    CHECK(loads == 1 && juce::String(loaded.name) == "B1 P4 " + juce::String(f5::LEGACY[3].name), "loaded %s", loaded.name);
     CHECK(s.library().list(*s.profile(), s.programBase()).size() == 1, "library: 1");
 
     std::printf("a program (the synth counts from 1: found out)\n");
@@ -209,7 +209,7 @@ int main(int argc, char **argv)
     auto syx = dir.getChildFile("../fake5-hw-import.syx");
     juce::MemoryOutputStream mo;
     for (int k = 0; k < 3; k++) {
-        auto b = f5::exportTake5Syx(f5::FACTORY[20 + k], 1, k);
+        auto b = f5::exportTake5Syx(f5::LEGACY[20 + k], 1, k);
         mo.write(b.data(), b.size());
     }
     syx.replaceWithData(mo.getData(), mo.getDataSize());
@@ -235,7 +235,7 @@ int main(int argc, char **argv)
     CHECK(cut, "CUTOFF 777 sent as NRPN 29");
     CHECK(res, "RESONANCE 100 sent as NRPN 31");
     CHECK(fake->nrpns.size() <= 4, "only what changed (%d)", (int)fake->nrpns.size());
-    plugin = f5::FACTORY[30];                      /* (a new preset: the whole sound in one dump) */
+    plugin = f5::LEGACY[30];                      /* (a new preset: the whole sound in one dump) */
     fake->editDumps = 0;
     pump(s, 80);
     CHECK(fake->editDumps == 1, "a new preset: one dump (%d)", fake->editDumps);
