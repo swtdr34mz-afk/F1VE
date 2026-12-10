@@ -7,7 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-- [minor] A fresh start: the factory is now the INIT PATCH plus three SIGNATURE sounds to learn from - a poly, a pad and a bass. F1VE is an instrument to learn, not a preset dispenser
+
+## 1.10.0
+- A fresh start: the factory is now the INIT PATCH plus three SIGNATURE sounds to learn from - a poly, a pad and a bass. F1VE is an instrument to learn, not a preset dispenser
 - Already had F1VE? Your own programs stay untouched, and the old factory bank is kept for you as programs in Programs/Legacy
 - New players get a short welcome card on the first start: start from INIT, learn from the SIGNATURE sounds, share your best sound on Discord - the Preset of the Month ships in the next update
 
