@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <cmath>
 #include "PanelDialog.h"
+#include "Welcome.h"
+#include "WindowSize.h"
 #include "PluginEditor.h"
 #include "SyxImport.h"
 #include "BinaryData.h"
@@ -46,6 +48,7 @@ Fake5Processor::Fake5Processor()
 {
     for (int p = 0; p < NPARAM; p++)
         params[p] = apvts.getParameter(PARAMS[p].id);
+    keepLegacyBank();
     loadUserPrograms();
     live = FACTORY[0];
     applyProgram(FACTORY[0], true);
@@ -274,12 +277,38 @@ bool Fake5Processor::programFromXml(const juce::XmlElement &x, Program &p)
     return true;
 }
 
+/* the factory is now the INIT PATCH and three SIGNATURE sounds; a player who had F1VE before keeps the old bank,
+ * written once as their own programs into Programs/Legacy (new players start without it). Their own programs are
+ * never touched. */
+void Fake5Processor::keepLegacyBank()
+{
+    auto base = pdlg::docsOrAppData();
+    bool usedBefore = winsize::file("FAKE5").existsAsFile() || base.getChildFile("F1VE").isDirectory()
+                      || base.getChildFile("FAKE5").isDirectory();
+    if (!welcome::firstRun("FAKE5", usedBefore))
+        return;
+    auto folder = programFolder().getChildFile("Legacy");
+    if (!folder.createDirectory())
+        return;
+    for (int i = 0; i < NLEGACY; i++) {
+        juce::XmlElement x("FAKE5PROGRAM");
+        programToXml(LEGACY[i], x);
+        auto name = juce::File::createLegalFileName(juce::String(LEGACY[i].name));
+        auto f = folder.getChildFile(juce::String(i + 1).paddedLeft('0', 3) + " " + name + ".fake5");
+        if (!f.existsAsFile())
+            x.writeTo(f);
+    }
+}
+
 void Fake5Processor::loadUserPrograms()
 {
     userPrograms.clear();
     userFiles.clear();
     auto files = programFolder().findChildFiles(juce::File::findFiles, false, "*.fake5");
     files.sort();
+    auto old = programFolder().getChildFile("Legacy").findChildFiles(juce::File::findFiles, false, "*.fake5");
+    old.sort();
+    files.addArray(old);   /* (the old bank after the player's own) */
     for (auto &f : files)
         if (auto xml = juce::XmlDocument::parse(f))
             if (xml->hasTagName("FAKE5PROGRAM")) {

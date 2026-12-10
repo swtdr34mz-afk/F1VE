@@ -83,6 +83,7 @@ public:
     std::vector<f5::Program> userPrograms;
     static juce::File programFolder();
     void loadUserPrograms();
+    void keepLegacyBank();
     /* the folder read again (after an import): the sound playing keeps its number */
     void rescanUser()
     {

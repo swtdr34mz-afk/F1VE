@@ -72,6 +72,7 @@ const Mod WHEEL_VIB{MS_MODWHEEL, 34, MD_LFO1_AMT};
 const Mod AT_CUT{MS_PRESSURE, 28, MD_CUTOFF};
 const Mod VEL_CUT{MS_VELOCITY, 22, MD_CUTOFF};
 
+/* until 1.9: the old factory banks - no longer shipped; an earlier user finds them once in Programs/Legacy */
 std::vector<Def> defs()
 {
     std::vector<Def> d;
@@ -425,7 +426,7 @@ std::vector<Def> defs()
  * about -16 dBFS, no peak over -3 dBFS (a pluck may stay under, PROGRAM VOLUME ends at 127) */
 const int16_t VOL[] = {70, 56, 65, 96, 77, 105, 85, 63, 94, 52, 63, 98, 127, 83, 74, 99, 90, 127, 110, 97, 100, 76, 67, 96, 71, 72, 91, 102, 112, 85, 87, 71, 63, 60, 55, 110, 101, 70, 64, 67, 85, 60, 58, 62, 107, 92, 90, 95, 127, 127, 127, 122, 118, 119, 98, 127, 127, 111, 110, 112, 97, 119, 98};
 
-std::vector<Program> build()
+std::vector<Program> buildLegacy()
 {
     std::vector<Program> v;
     size_t i = 0;
@@ -435,9 +436,59 @@ std::vector<Program> build()
             v.back().p[P_PGM_VOL] = VOL[i];
         i++;
     }
-    Program basic;
-    programInit(basic);
-    v.push_back(basic);
+    return v;
+}
+
+/* the factory now: the INIT PATCH to start from, and three SIGNATURE sounds to learn from (a poly, a pad, a bass) -
+ * the rest is the player's to make. What carries each one is said beside it. */
+std::vector<Def> signatureDefs()
+{
+    const int LFO2 = P_LFO1 + LFO_N;
+    return {
+        /* POLY: two saws a few cents apart (the width), the sub for weight, the filter envelope's short decay with
+         * velocity (the bite: play harder, it opens), a slow LFO 2 on osc 2's shape (the shimmer), BBD and a touch of room */
+        {"SIG Poly Neon",
+         {{P_O1_SHAPE, SAW}, {P_O2_SHAPE, SAWSQ}, {P_O2_PITCH, 9}, {P_SUB, 28}, {P_CUTOFF, 540}, {P_RESO, 22}, {P_DRIVE, 96},
+          {P_KEYAMT, 70}, {P_E1_DEC, 72}, {P_E1_SUS, 34}, {P_E1_REL, 68}, {P_E1_AMT, 58}, {P_E1_VEL, 1}, {P_E2_ATT, 4},
+          {P_E2_DEC, 80}, {P_E2_SUS, 104}, {P_E2_REL, 70}, {P_E2_VEL, 1}, {LFO2 + LFO_FREQ, 30}, {LFO2 + LFO_AMT, 14},
+          {LFO2 + LFO_DEST, MD_OSC2_SHAPE}, {P_FX_ON, 1}, {P_FX_TYPE, FX_BBD}, {P_FX_TIME, 46}, {P_FX_MIX, 26},
+          {P_FX_MISC, 30}, {P_REV_ON, 1}, {P_REV_MIX, 3}, {P_REV_DECAY, 42}, {P_REV_DAMP, 70}, {P_VINTAGE, 52},
+          {P_OVERDRIVE, 22}, {P_SPREAD, 80}},
+         {WHEEL_VIB, AT_CUT, VEL_CUT}},
+        /* PAD: slow attacks on both envelopes (it blooms), osc 2 an octave up and a few cents flat, a breath of noise,
+         * a slow LFO 1 on the cutoff (the wheel deepens it), the chorus wide, the reverb the one place it is generous */
+        {"SIG Pad Bloom",
+         {{P_O1_SHAPE, SAW}, {P_O2_SHAPE, SAW}, {P_O2_OCT, 1}, {P_O2_PITCH, -7}, {P_O2_LEVEL, 60}, {P_NOISE, 8},
+          {P_CUTOFF, 430}, {P_RESO, 26}, {P_DRIVE, 70}, {P_KEYAMT, 50}, {P_E1_ATT, 88}, {P_E1_DEC, 90}, {P_E1_SUS, 70},
+          {P_E1_REL, 86}, {P_E1_AMT, 48}, {P_E2_ATT, 80}, {P_E2_DEC, 90}, {P_E2_SUS, 120}, {P_E2_REL, 88},
+          {P_LFO1 + LFO_FREQ, 18}, {P_LFO1 + LFO_AMT, 10}, {P_LFO1 + LFO_DEST, MD_CUTOFF}, {P_FX_ON, 1},
+          {P_FX_TYPE, FX_CHORUS}, {P_FX_TIME, 14}, {P_FX_MIX, 100}, {P_FX_MISC, 80}, {P_REV_ON, 1}, {P_REV_MIX, 6},
+          {P_REV_DECAY, 66}, {P_REV_DAMP, 60}, {P_REV_PREDELAY, 30}, {P_VINTAGE, 60}, {P_OVERDRIVE, 10}, {P_SPREAD, 110}},
+         {{MS_MODWHEEL, 30, MD_LFO1_AMT}, AT_CUT}},
+        /* BASS: two voices in unison, a hair apart, with glide (one note at a time, it slides), the sub underneath,
+         * the filter driven hard and its envelope short (the pluck), the overdrive for grit; no reverb - a bass stays dry */
+        {"SIG Bass Rubber",
+         {{P_O1_SHAPE, SAW}, {P_O1_OCT, -1}, {P_O2_SHAPE, PUL}, {P_O2_OCT, -1}, {P_O2_PITCH, -6}, {P_SUB, 60},
+          {P_CUTOFF, 360}, {P_RESO, 34}, {P_DRIVE, 120}, {P_KEYAMT, 60}, {P_E1_DEC, 64}, {P_E1_SUS, 14}, {P_E1_REL, 52},
+          {P_E1_AMT, 70}, {P_E1_VEL, 1}, {P_E2_DEC, 76}, {P_E2_SUS, 110}, {P_E2_REL, 50}, {P_UNISON, 1},
+          {P_UNI_VOICES, 2}, {P_UNI_DETUNE, 1}, {P_GLIDE, 1}, {P_GLIDE_RATE, 20}, {P_OVERDRIVE, 44}, {P_VINTAGE, 40}},
+         {VEL_CUT, AT_CUT, {MS_MODWHEEL, 40, MD_RESO}}},
+    };
+}
+const int16_t SIG_VOL[] = {100, 100, 100};
+
+std::vector<Program> build()
+{
+    std::vector<Program> v;
+    Program init;
+    programInit(init);
+    std::snprintf(init.name, NAME_LEN, "Init Patch");
+    v.push_back(init);
+    size_t i = 0;
+    for (auto &d : signatureDefs()) {
+        v.push_back(make(d));
+        v.back().p[P_PGM_VOL] = SIG_VOL[i++];
+    }
     return v;
 }
 const std::vector<Program> &all()
@@ -445,8 +496,15 @@ const std::vector<Program> &all()
     static const std::vector<Program> a = build();   /* (the engine's data: plain, no destructor work at unload) */
     return a;
 }
+const std::vector<Program> &legacy()
+{
+    static const std::vector<Program> a = buildLegacy();
+    return a;
+}
 } // namespace
 
 const int NFACTORY = (int)all().size();
 const Program *const FACTORY = all().data();
+const int NLEGACY = (int)legacy().size();
+const Program *const LEGACY = legacy().data();
 } // namespace f5
