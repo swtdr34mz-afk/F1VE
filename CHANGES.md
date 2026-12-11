@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.10.1
 - Your own programs can live in folders now: every subfolder of Programs (Bass, Pluck, Pads ...) shows up as its own category in the program menu <!-- no-announce -->
 
 ## 1.10.0
