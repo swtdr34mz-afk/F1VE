@@ -271,7 +271,7 @@ int main(int argc, char **argv)
         char b[64] = {};
         pn &= p.d(effGetProgramNameIndexed, i, 0, b) == 1 && b[0] && std::strlen(b) <= 24;
     }
-    check(pn && p.e->numPrograms == 64, "64 programs, each named");
+    check(pn && p.e->numPrograms == 4, "4 factory programs (INIT PATCH + 3 SIGNATURE), each named");
     prepare(p, 512);
 
     const int LEN = 44100 * 5;
@@ -293,7 +293,7 @@ int main(int argc, char **argv)
         if (pr == 0)
             keep = s;
     }
-    check(allok, "all 64 programs sound, finite, under 2.0, in blocks of 32 to 512");
+    check(allok, "every program sounds, finite, under 2.0, in blocks of 32 to 512");
     if (argc > 2)
         wav(argv[2], keep);
 
@@ -316,22 +316,24 @@ int main(int argc, char **argv)
         dd += (double)(a[i] - b[i]) * (a[i] - b[i]), ss += (double)a[i] * a[i];
     check(dd <= ss * 1e-12, "the same at any block size");
 
-    /* the poly sequencer: the program's own sequence plays on PLAY, on the MPC's tempo; and stops */
+    /* PLAY on a program without a sequence (no factory program has one since the INIT + SIGNATURE presets;
+     * the sequencer itself is tested in tests/engine_tests.cpp): silent, nothing breaks */
     {
-        p.d(effSetProgram, 0, 57);       /* (Sequence One) */
+        p.d(effSetProgram, 0, 0);        /* (INIT PATCH) */
         render(p, 4410, {}, {256});
         int play = param(p, "Seq Play");
         p.e->setParameter(p.e, play, 1.0f);
-        auto s = render(p, 44100 * 4, {}, {256});
+        auto s = render(p, 44100 * 2, {}, {256});
         p.e->setParameter(p.e, play, 0.0f);
-        auto t = render(p, 44100 * 4, {}, {256});
-        check(rms(s, 4410, 44100 * 4) > 1e-3 && rms(t, 44100 * 3, 44100 * 4) < 0.15 * rms(s, 4410, 44100 * 4),
-              "the sequence plays on PLAY and stops (only its reverb left, falling)");
+        check(finite(s) && rms(s, 0, 44100 * 2) < 1e-4, "PLAY without a sequence: silent, nothing breaks");
     }
 
-    /* state: the parameters and the sequences saved and restored */
+    /* state: the parameters (one changed by hand) saved and restored, then it plays */
     {
-        p.d(effSetProgram, 0, 57);       /* (Sequence One) */
+        p.d(effSetProgram, 0, 2);        /* (SIG Pad Bloom) */
+        render(p, 4410, {}, {256});
+        int cut = param(p, "Cutoff");
+        p.e->setParameter(p.e, cut, p.e->getParameter(p.e, cut) * 0.5f);
         render(p, 4410, {}, {256});
         void *chunk = nullptr;
         VstIntPtr sz = p.d(effGetChunk, 0, 0, &chunk);
@@ -339,19 +341,16 @@ int main(int argc, char **argv)
         std::vector<float> before(p.e->numParams);
         for (int i = 0; i < p.e->numParams; i++)
             before[i] = p.e->getParameter(p.e, i);
-        p.d(effSetProgram, 0, 0);        /* (a program without a sequence) */
+        p.d(effSetProgram, 0, 0);        /* (another program) */
         render(p, 4410, {}, {256});
         p.d(effSetChunk, 0, (VstIntPtr)saved.size(), saved.data());
         bool same = sz > 0;
         for (int i = 0; i < p.e->numParams; i++)
             same &= std::fabs(p.e->getParameter(p.e, i) - before[i]) < 1e-6f;
         render(p, 4410, {}, {256});
-        int play = param(p, "Seq Play");
-        p.e->setParameter(p.e, play, 1.0f);
-        auto s = render(p, 44100 * 3, {}, {256});
-        p.e->setParameter(p.e, play, 0.0f);
+        auto s = render(p, 44100 * 3, {{0, 0x90, 60, 100}, {44100 * 2, 0x80, 60, 0}}, {256});
         render(p, 44100 * 3, {}, {256});
-        check(same && rms(s, 4410, 44100 * 3) > 1e-3, "state saved and restored with its sequence (" + std::to_string(saved.size()) + " bytes)");
+        check(same && rms(s, 4410, 44100 * 2) > 1e-3, "state saved and restored, and it plays (" + std::to_string(saved.size()) + " bytes)");
     }
 
     /* a storm */
@@ -371,12 +370,12 @@ int main(int argc, char **argv)
         for (int k = 0; k < 128; k++)
             e.push_back({44100 * 8, 0x80, (uint8_t)k, 0});
         e.push_back({44100 * 8, 0xB0, 64, 0});
-        p.d(effSetProgram, 0, 48);
+        p.d(effSetProgram, 0, 1);        /* (SIG Poly Neon) */
         for (int q = 0; q < 300; q++)
             p.e->setParameter(p.e, 1 + (int)(rnd() % 139), (float)(rnd() % 1000) / 999.0f);
         auto st = render(p, 44100 * 9, e, {256, 33, 512});
         check(finite(st) && peak(st) < 6.0, "a storm of parameters and MIDI: finite and bounded");
-        p.d(effSetProgram, 0, 48);
+        p.d(effSetProgram, 0, 1);        /* (SIG Poly Neon) */
         p.e->setParameter(p.e, 0, 0.7f);
         auto tail = render(p, 44100 * 16, {{0, 0xB0, 123, 0}}, {512});
         check(rms(tail, 44100 * 15, 44100 * 16) < 1e-5, "every voice ends after ALL NOTES OFF");
@@ -393,7 +392,7 @@ int main(int argc, char **argv)
         bool ok = true;
         for (int q = 0; q < 2; q++)
             for (int v = 0; v < 2; v++) {
-                p.d(effSetProgram, 0, 48);
+                p.d(effSetProgram, 0, 1);        /* (SIG Poly Neon) */
                 p.e->setParameter(p.e, qi, (float)q);
                 p.e->setParameter(p.e, vi, (float)v);
                 auto s = render(p, 44100 * 3, e, {128});
@@ -405,7 +404,9 @@ int main(int argc, char **argv)
 
     /* the arp on the MPC's tempo, its notes ending when the keys go */
     {
-        p.d(effSetProgram, 0, 10);       /* (Night Drive: the arp) */
+        p.d(effSetProgram, 0, 1);        /* (SIG Poly Neon, the arp switched on) */
+        render(p, 4410, {}, {256});
+        p.e->setParameter(p.e, param(p, "Arp On"), 1.0f);
         auto s = render(p, 44100 * 6, {{100, 0x90, 60, 100}, {100, 0x90, 64, 100}, {100, 0x90, 67, 100}, {44100 * 3, 0x80, 60, 0},
                                        {44100 * 3, 0x80, 64, 0}, {44100 * 3, 0x80, 67, 0}}, {256});
         check(rms(s, 4410, 44100 * 3) > 1e-3 && rms(s, 44100 * 5, 44100 * 6) < 3e-3, "the arp plays on the tempo and stops");
@@ -419,7 +420,7 @@ int main(int argc, char **argv)
         int qi = param(p, "Quality"), vi = param(p, "Voices");
         double c[2];
         for (int q = 0; q < 2; q++) {
-            p.d(effSetProgram, 0, 11);   /* (Wide Pad: chorus and reverb) */
+            p.d(effSetProgram, 0, 2);    /* (SIG Pad Bloom: chorus and reverb) */
             p.e->setParameter(p.e, vi, 1.0f);
             p.e->setParameter(p.e, qi, (float)q);
             render(p, 44100 * 4, e, {256}, &c[q]);
