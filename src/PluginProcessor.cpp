@@ -10,6 +10,7 @@
 #include "PluginEditor.h"
 #include "SyxImport.h"
 #include "BinaryData.h"
+#include "SwtdFolder.h"
 
 using namespace f5;
 
@@ -242,8 +243,7 @@ void Fake5Processor::setCompare(bool on)
 juce::File Fake5Processor::programFolder()
 {
     /* until 1.6 the plugin was called FAKE5: its folder (programs, hardware library) comes along once */
-    auto base = pdlg::docsOrAppData();
-    auto now = base.getChildFile("F1VE"), old = base.getChildFile("FAKE5");
+    auto now = swtd::folder::of("F1VE"), old = swtd::folder::of("FAKE5");
     if (!now.isDirectory() && old.isDirectory())
         old.copyDirectoryTo(now);
     return now.getChildFile("Programs");
@@ -283,9 +283,8 @@ bool Fake5Processor::programFromXml(const juce::XmlElement &x, Program &p)
  * never touched. */
 void Fake5Processor::keepLegacyBank()
 {
-    auto base = pdlg::docsOrAppData();
-    bool usedBefore = winsize::file("FAKE5").existsAsFile() || base.getChildFile("F1VE").isDirectory()
-                      || base.getChildFile("FAKE5").isDirectory();
+    bool usedBefore = winsize::file("FAKE5").existsAsFile() || swtd::folder::of("F1VE").isDirectory()
+                      || swtd::folder::of("FAKE5").isDirectory();
     if (!welcome::firstRun("FAKE5", usedBefore))
         return;
     auto folder = programFolder().getChildFile("Legacy");
