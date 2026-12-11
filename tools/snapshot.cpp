@@ -83,6 +83,9 @@ int main(int argc, char **argv)
         if (changed)
             return 1;
     }
+    if (std::getenv("MANUAL"))                 /* MANUAL=1: the offline manual open over the panel */
+        for (auto *c : ed->getChildren())
+            if (dynamic_cast<swtd::HelpButton *>(c) != nullptr) { swtd::ManualView::show(*c, kManual, "F1VE"); break; }
     auto img = ed->createComponentSnapshot(ed->getLocalBounds(), true, scale);
     if (auto *hwshot = std::getenv("HWSHOT")) {   /* the hardware link's panel, over the editor */
         for (auto *c : ed->getChildren())

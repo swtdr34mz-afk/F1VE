@@ -11,6 +11,7 @@
  * (on the home page: a program). */
 #pragma once
 #include "TipsText.h"
+#include "ManualText.h"
 #include "PluginProcessor.h"
 #include "ui/Look.h"
 #include "SectionZoom.h"
