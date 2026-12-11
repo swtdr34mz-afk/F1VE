@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Your own programs come back: sounds saved in an older place (the FAKE5 folder, or Documents/AppData when one of them was blocked on a start) are now gathered once into YOUR PROGRAMS, folders included; nothing is overwritten or deleted <!-- no-announce -->
 
 ## 1.10.2
 - Mac: the standalone app no longer crashes when you press "Bluetooth MIDI" in the Audio/MIDI settings - macOS now asks once for Bluetooth access and Bluetooth MIDI devices work <!-- no-announce -->

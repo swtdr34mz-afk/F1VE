@@ -307,7 +307,7 @@ void Fake5Processor::loadUserPrograms()
     userFiles.clear();
     userCategories.clear();
     /* every subfolder is a category (Bass, Pads ...); loose files first, the old bank (Legacy) last */
-    for (auto &e : swtd::presets::scan(programFolder(), "*.fake5"))
+    for (auto &e : swtd::presets::scan(programFolder(), "*.fake5", {"FAKE5"}))
         if (auto &f = e.file; auto xml = juce::XmlDocument::parse(f))
             if (xml->hasTagName("FAKE5PROGRAM")) {
                 Program p;
