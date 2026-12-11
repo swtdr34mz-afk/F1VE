@@ -263,7 +263,7 @@ public:
         auto c = card();
         float u = c.getWidth() / 60.0f;   /* everything scales with the window */
         text.setBounds(c.reduced(u * 1.6f).withTrimmedTop(u * 4.2f).toNearestInt());
-        fill(juce::jlimit(11.0f, 22.0f, u * 0.62f));
+        fill(juce::jlimit(13.0f, 24.0f, c.getHeight() / 36.0f));   /* ~17 px at the standard size: easy to read */
     }
     void paint(juce::Graphics &g) override
     {
@@ -277,7 +277,7 @@ public:
         g.setColour(juce::Colour(0xff00f6ff).withAlpha(0.45f)); g.drawRoundedRectangle(c.reduced(0.5f), rr, 1.2f);
         auto head = c.reduced(u * 1.6f).removeFromTop(u * 3.2f);
         g.setColour(juce::Colour(0xff00f6ff));
-        g.setFont(juce::Font(juce::FontOptions(juce::jlimit(15.0f, 32.0f, u * 1.1f), juce::Font::bold)));
+        g.setFont(juce::Font(juce::FontOptions(juce::jlimit(16.0f, 34.0f, c.getHeight() / 26.0f), juce::Font::bold)));
         g.drawText(title + "  -  MANUAL", head, juce::Justification::centredLeft);
         g.setColour(juce::Colour(0xff00f6ff).withAlpha(0.25f));
         g.fillRect(head.getX(), head.getBottom() + u * 0.3f, head.getWidth(), 1.0f);
@@ -301,7 +301,7 @@ private:
     juce::Rectangle<float> card() const
     {
         auto b = getLocalBounds().toFloat();
-        float w = juce::jmin(b.getWidth() * 0.86f, b.getHeight() * 1.5f), h = b.getHeight() * 0.88f;
+        float w = juce::jmin(b.getWidth() * 0.86f, b.getHeight() * 1.15f), h = b.getHeight() * 0.9f;
         return b.withSizeKeepingCentre(w, h);
     }
     juce::Rectangle<float> closeBox() const
@@ -313,7 +313,6 @@ private:
     {
         if (std::abs(fs - filled) < 0.5f) return;
         filled = fs;
-        auto pos = text.getViewport() ? text.getViewport()->getViewPositionY() : 0;
         text.clear();
         const juce::Colour hc(0xff00f6ff), tc(0xffd9e4e8), dc(0xffa9bcc4);
         auto put = [&](const juce::String &s, float size, bool bold, juce::Colour col) {
@@ -327,13 +326,12 @@ private:
             switch (l->kind) {
                 case 'H': put(juce::String(first ? "" : "\n") + a.toUpperCase() + "\n", fs * 1.35f, true, hc); break;
                 case 'S': put("\n" + a + "\n", fs * 1.1f, true, tc); break;
-                case 'R': put(a + "   ", fs, true, tc); put(b + "\n", fs, false, dc); break;
+                case 'R': put(a + "   ", fs, true, tc); put(b + "\n", fs, false, dc); put("\n", fs * 0.35f, false, dc); break;
                 default:  put(a + "\n", fs, false, dc); break;
             }
             first = false;
         }
         text.moveCaretToTop(false);
-        if (auto *vp = text.getViewport()) vp->setViewPosition(0, pos);
     }
     void close()
     {
