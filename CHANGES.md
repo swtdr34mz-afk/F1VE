@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.10.3
 - Your own programs come back: sounds saved in an older place (the FAKE5 folder, or Documents/AppData when one of them was blocked on a start) are now gathered once into YOUR PROGRAMS, folders included; nothing is overwritten or deleted <!-- no-announce -->
 
 ## 1.10.2
