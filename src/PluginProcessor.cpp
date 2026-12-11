@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (FAKE5) */
 #include "PluginProcessor.h"
+#include "SwtdPresets.h"
 #include <algorithm>
 #include <cmath>
 #include "PanelDialog.h"
@@ -304,18 +305,16 @@ void Fake5Processor::loadUserPrograms()
 {
     userPrograms.clear();
     userFiles.clear();
-    auto files = programFolder().findChildFiles(juce::File::findFiles, false, "*.fake5");
-    files.sort();
-    auto old = programFolder().getChildFile("Legacy").findChildFiles(juce::File::findFiles, false, "*.fake5");
-    old.sort();
-    files.addArray(old);   /* (the old bank after the player's own) */
-    for (auto &f : files)
-        if (auto xml = juce::XmlDocument::parse(f))
+    userCategories.clear();
+    /* every subfolder is a category (Bass, Pads ...); loose files first, the old bank (Legacy) last */
+    for (auto &e : swtd::presets::scan(programFolder(), "*.fake5"))
+        if (auto &f = e.file; auto xml = juce::XmlDocument::parse(f))
             if (xml->hasTagName("FAKE5PROGRAM")) {
                 Program p;
                 if (programFromXml(*xml, p)) {
                     userPrograms.push_back(p);
                     userFiles.push_back(f);
+                    userCategories.push_back(e.category);
                 }
             }
 }
