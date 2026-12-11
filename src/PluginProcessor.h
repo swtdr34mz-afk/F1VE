@@ -81,6 +81,7 @@ public:
 
     /* the user's programs (WRITE): files in Documents/F1VE/Programs, after the factory ones */
     std::vector<f5::Program> userPrograms;
+    std::vector<juce::String> userCategories;   /* the subfolder each one is in ("" = none) */
     static juce::File programFolder();
     void loadUserPrograms();
     void keepLegacyBank();

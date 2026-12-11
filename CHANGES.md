@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Your own programs can live in folders now: every subfolder of Programs (Bass, Pluck, Pads ...) shows up as its own category in the program menu <!-- no-announce -->
 
 ## 1.10.0
 - A fresh start: the factory is now the INIT PATCH plus three SIGNATURE sounds to learn from - a poly, a pad and a bass. F1VE is an instrument to learn, not a preset dispenser
