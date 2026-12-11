@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.10.6
 - The MPC version is back in the download: every release carries the MPC zips again (also for the Open MPC catalog).
 
 ## 1.10.5
