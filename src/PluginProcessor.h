@@ -85,7 +85,6 @@ public:
     static juce::File programFolder();
     void loadUserPrograms();
     void keepLegacyBank();
-    void gatherOwnPrograms();
     /* the folder read again (after an import): the sound playing keeps its number */
     void rescanUser()
     {

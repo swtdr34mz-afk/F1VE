@@ -50,7 +50,6 @@ Fake5Processor::Fake5Processor()
     for (int p = 0; p < NPARAM; p++)
         params[p] = apvts.getParameter(PARAMS[p].id);
     keepLegacyBank();
-    gatherOwnPrograms();
     loadUserPrograms();
     live = FACTORY[0];
     applyProgram(FACTORY[0], true);
@@ -302,44 +301,13 @@ void Fake5Processor::keepLegacyBank()
     }
 }
 
-/* a player's own programs left in another place: FAKE5's folder when F1VE's already existed (no copy then), or
- * Documents vs AppData when one of them was not writable on some start. Copied once into the folder in use, keeping
- * their subfolders; nothing is deleted or overwritten, the old bank (Legacy) is not copied again. */
-void Fake5Processor::gatherOwnPrograms()
-{
-    auto here = programFolder();
-    auto mark = here.getParentDirectory().getChildFile(".own-programs-gathered");
-    if (mark.existsAsFile())
-        return;
-    juce::Array<juce::File> roots;
-    for (auto loc : {juce::File::userDocumentsDirectory, juce::File::userApplicationDataDirectory})
-        for (auto name : {"F1VE", "FAKE5"})
-            roots.addIfNotAlreadyThere(juce::File::getSpecialLocation(loc).getChildFile(name).getChildFile("Programs"));
-    for (auto &root : roots) {
-        if (root == here || !root.isDirectory())
-            continue;
-        for (auto &f : root.findChildFiles(juce::File::findFiles, true, "*.fake5")) {
-            auto rel = f.getRelativePathFrom(root).replaceCharacter('\\', '/');
-            if (rel.upToFirstOccurrenceOf("/", false, false).equalsIgnoreCase("Legacy"))
-                continue;
-            auto dest = here.getChildFile(rel);
-            if (dest.exists())
-                continue;
-            dest.getParentDirectory().createDirectory();
-            f.copyFileTo(dest);
-        }
-    }
-    if (here.createDirectory())
-        mark.replaceWithText("1");
-}
-
 void Fake5Processor::loadUserPrograms()
 {
     userPrograms.clear();
     userFiles.clear();
     userCategories.clear();
     /* every subfolder is a category (Bass, Pads ...); loose files first, the old bank (Legacy) last */
-    for (auto &e : swtd::presets::scan(programFolder(), "*.fake5"))
+    for (auto &e : swtd::presets::scan(programFolder(), "*.fake5", {"FAKE5"}))
         if (auto &f = e.file; auto xml = juce::XmlDocument::parse(f))
             if (xml->hasTagName("FAKE5PROGRAM")) {
                 Program p;
