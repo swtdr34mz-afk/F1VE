@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- MPC: the Open MPC catalog zips now name the repo F1VE instead of FAKE5 <!-- no-announce -->
 
 ## 1.10.6
 - The MPC version is back in the download: every release carries the MPC zips again (also for the Open MPC catalog).
