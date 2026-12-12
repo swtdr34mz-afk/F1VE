@@ -129,19 +129,19 @@ jobs:
         run: |
           v=$(python3 -c "import json; print(json.load(open('mpc/plugin/plugin.json'))['version'])")
           python3 openmpc/tools/sdk_release.py "mpc/build/F1VE/build/swtdr34mz - VST - F1VE" --version "$v" \
-            --id fake5 --repo swtdr34mz-afk/FAKE5 --license MPL-2.0 -o dist
+            --id fake5 --repo swtdr34mz-afk/F1VE --license MPL-2.0 -o dist
           cp F1VE-MPC.zip "dist/F1VE-$v-mpc-sdk.zip"
           {
             echo "## Open MPC catalog zips ($v)"
             for z in dist/*-mpc-armv7.zip dist/*-mpc-aarch64.zip; do
               echo; echo "### $(basename "$z")"; echo '```'
-              python3 openmpc/tools/catalog_check.py "$z" --catalog --expect-id fake5 --expect-repo swtdr34mz-afk/FAKE5 2>&1
+              python3 openmpc/tools/catalog_check.py "$z" --catalog --expect-id fake5 --expect-repo swtdr34mz-afk/F1VE 2>&1
               echo '```'
             done
             echo; echo "### SHA-256"; echo '```'; (cd dist && sha256sum *.zip); echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
           for z in dist/*-mpc-armv7.zip dist/*-mpc-aarch64.zip; do
-            python3 openmpc/tools/catalog_check.py "$z" --catalog --expect-id fake5 --expect-repo swtdr34mz-afk/FAKE5 > /dev/null
+            python3 openmpc/tools/catalog_check.py "$z" --catalog --expect-id fake5 --expect-repo swtdr34mz-afk/F1VE > /dev/null
           done
       - uses: actions/upload-artifact@v4
         with:
