@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- UNISON: playing fast with overlapping keys no longer strikes extra notes when a key is let go <!-- no-announce -->
 
 ## 1.10.7
 - MPC: the Open MPC catalog zips now name the repo F1VE instead of FAKE5 <!-- no-announce -->

@@ -62,6 +62,32 @@ static void chord(Engine &e, bool on)
 
 int main(int argc, char **argv)
 {
+    /* UNISON, played fast and overlapping: one strike per key pressed, none when a key is let go
+       (it used to strike again on each key let go: fast lines got extra notes trailing behind) */
+    {
+        static Engine u;
+        u.prepare(48000.0);
+        u.panic();
+        Program pu = FACTORY[0];
+        pu.p[P_UNISON] = 1;
+        pu.p[P_UNI_RETRIG] = 1;
+        u.setProgram(pu);
+        u.setVoices(10);
+        const long s0 = u.voiceStarts(0);
+        const int line[6] = {48, 50, 52, 53, 55, 57};
+        for (int i = 0; i < 6; i++) {
+            u.noteOn(line[i], 0.8f);
+            run(u, 2400, 48);
+            if (i > 0)
+                u.noteOff(line[i - 1]);          /* (legato: the last key let go after the next one) */
+            run(u, 2400, 48);
+        }
+        u.noteOff(line[5]);
+        run(u, 24000, 48);
+        const long strikes = u.voiceStarts(0) - s0;
+        CHECK(strikes <= 6, "unison played fast: %ld strikes for 6 keys", strikes);
+    }
+
     /* the programs: the factory's, and any Take 5 .syx files named (LOAD SYX's reading, on its owner's sounds) */
     std::vector<Program> progs(FACTORY, FACTORY + NFACTORY);
     for (int a = 1; a < argc; a++) {
