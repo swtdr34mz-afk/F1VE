@@ -62,19 +62,13 @@ Die Plugins laufen auf Apple Silicon und Intel-Macs (eine Datei für beide).
   transpose while playing).
 - **HOST SYNC**: clock, synced LFOs and delays follow the DAW.
 - 64 factory programs of its own plus the Basic Program; WRITE keeps your own (Documents/F1VE/Programs).
-- **LOAD SYX**: a Take 5's own sounds from a .syx file (its factory sets, your programs) become your programs. F1VE
-  ships none of Sequential's sounds; it reads the files you have.
-- **SAVE SYX** (program list or GLOBAL page): the sound as it is now as a Take 5 edit buffer dump (.syx). Send it to the
-  Take 5 (SysEx Librarian, MIDI-OX, a DAW): the Take 5 plays it, and WRITE there keeps it. Nothing on the Take 5 is
-  overwritten by sending it. F1VE's own extras (chord memory, the envelopes' delay, more than five notes on a step)
-  have no place on the Take 5 and are left out.
 - **QUALITY** (GLOBAL page): HIGH runs the oscillators and filter at 4x the sample rate, ECO at 2x (less CPU).
 
 ## The panel
 
 The panel is F1VE's own: the synthesis plates on top, the controls under them (no keys: play it from a MIDI keyboard or the DAW). **program** and
-**global** open the menus on the display, **select** picks a line, **value** sets it. **load syx** (under write)
-reads a Take 5 SysEx file. In MOD: press **SRC ASSIGN**
+**global** open the menus on the display, **select** picks a line, **value** sets it. **mpe** (under write)
+switches MPE on or off. In MOD: press **SRC ASSIGN**
 and turn **select** for the source, then **DEST ASSIGN** and touch the knob you want to modulate.
 
 A **right click** on a knob, a button or a row of LEDs opens the DAW's own menu for that parameter (MIDI learn,
@@ -107,7 +101,7 @@ is a description in `swtd-hw/synths/`, shared with 0MN1.
 
 ## Phone remote
 
-**PHONE** (under PROGRAM in SETTINGS, across from LOAD SYX): switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets the filter, both envelopes, effect and reverb, vintage and volume, ARP / SEQ / UNISON / GLIDE, detune, glide rate, HOLD, PANIC and the programs (< >).
+**PHONE** (under PROGRAM in SETTINGS, across from MPE): switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets the filter, both envelopes, effect and reverb, vintage and volume, ARP / SEQ / UNISON / GLIDE, detune, glide rate, HOLD, PANIC and the programs (< >).
 Nothing to install; *New link* makes old codes stop working. Windows may ask once about network access: allow it for
 private networks.
 **EDIT** on the phone makes it your own page: hide controls, add any other control of the plugin, move and rename them, pick knob / fader / list and make your own tabs (saved on this computer; **DEFAULT** brings the original back).

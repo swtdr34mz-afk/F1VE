@@ -986,26 +986,6 @@ std::vector<Panel::Entry> Panel::entries() const
         }
         {
             Entry e;
-            e.label = "Load Take 5 SysEx";
-            e.lo = 0;
-            e.hi = 1;
-            e.get = [] { return 0; };
-            e.set = [self](int) { self->loadSyx(); };
-            e.text = [](int) { return juce::String("turn VALUE"); };
-            es.push_back(e);
-        }
-        {
-            Entry e;
-            e.label = "Save as Take 5 SysEx";
-            e.lo = 0;
-            e.hi = 1;
-            e.get = [] { return 0; };
-            e.set = [self](int) { self->saveSyx(); };
-            e.text = [](int) { return juce::String("turn VALUE"); };
-            es.push_back(e);
-        }
-        {
-            Entry e;
             e.label = "Basic Program";
             e.lo = 0;
             e.hi = 1;
@@ -1132,69 +1112,14 @@ void Panel::programMenu(juce::Rectangle<int> screen)
     if (proc.userPrograms.empty())
         m.addItem(-1, "(WRITE keeps the sound as a program of your own)", false, false);
     m.addSeparator();
-    m.addItem(LOAD_ITEM, "Load Take 5 SysEx (.syx) ...");
-    m.addItem(SAVE_ITEM, "Save this sound as Take 5 SysEx (.syx) ...");
     m.addItem(900000, "MPE (each note its own bend, pressure, slide)", true, proc.mpeOn.load());
     juce::Component::SafePointer<Panel> self(this);
     m.showMenuAsync(juce::PopupMenu::Options().withTargetScreenArea(screen).withMinimumWidth(260), [self](int r) {
         if (self && r == 900000)
             self->proc.mpeOn = !self->proc.mpeOn.load();
-        else if (self && r == LOAD_ITEM)
-            self->loadSyx();
-        else if (self && r == SAVE_ITEM)
-            self->saveSyx();
         else if (self && r > 0)
             self->gotoProgram(r - 1);
     });
-}
-
-/* LOAD SYX: a Take 5's own sounds (its factory sets, the owner's programs) from a .syx file into YOUR PROGRAMS */
-void Panel::loadSyx()
-{
-    chooser = std::make_unique<juce::FileChooser>("Load a Take 5 SysEx file (its programs become yours)",
-                                                  juce::File::getSpecialLocation(juce::File::userHomeDirectory), "*.syx;*.SYX");
-    juce::Component::SafePointer<Panel> self(this);
-    chooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles, [self](const juce::FileChooser &fc) {
-        if (!self)
-            return;
-        auto f = fc.getResult();
-        if (f == juce::File())
-            return;
-        int n = self->proc.importSyx(f);
-        if (n <= 0) {
-            self->message("No Take 5 programs in it");
-            return;
-        }
-        if (self->proc.importedFirst >= 0) {
-            self->gotoProgram(self->proc.importedFirst);
-            self->bank = self->bankOf(self->proc.importedFirst);
-        }
-        self->message("Loaded " + juce::String(n) + (n == 1 ? " program" : " programs"));
-    });
-}
-
-/* SAVE SYX: the sound as it is now as a Take 5 edit buffer dump. Sent to a Take 5 (SysEx Librarian, MIDI-OX, a
-   DAW's SysEx track) it plays it; WRITE on the Take 5 keeps it there. Nothing on the Take 5 is overwritten by it. */
-void Panel::saveSyx()
-{
-    auto name = juce::File::createLegalFileName(proc.getProgramName(proc.getCurrentProgram()).trim());
-    chooser = std::make_unique<juce::FileChooser>("Save this sound for a Take 5 (send the .syx to it, then WRITE there)",
-                                                  juce::File::getSpecialLocation(juce::File::userHomeDirectory)
-                                                      .getChildFile((name.isEmpty() ? juce::String("F1VE") : name) + ".syx"),
-                                                  "*.syx;*.SYX");
-    juce::Component::SafePointer<Panel> self(this);
-    chooser->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles |
-                             juce::FileBrowserComponent::warnAboutOverwriting,
-                         [self](const juce::FileChooser &fc) {
-                             if (!self)
-                                 return;
-                             auto f = fc.getResult();
-                             if (f == juce::File())
-                                 return;
-                             if (!f.hasFileExtension(".syx"))
-                                 f = f.withFileExtension(".syx");
-                             self->message(self->proc.exportSyx(f) ? juce::String("Saved for the Take 5") : juce::String("Could not save it"));
-                         });
 }
 
 void Panel::writeDialog()
@@ -1414,8 +1339,8 @@ void Panel::build()
                    writeDialog();
                },
                [] { return false; });
-        button(912, 236, [this] { loadSyx(); }, [] { return false; });   /* LOAD SYX: a Take 5's own sounds */
-        /* PHONE (under PROGRAM, across from LOAD SYX): the phone remote's QR code, lit while the remote is on */
+        button(912, 236, [this] { proc.mpeOn = !proc.mpeOn.load(); }, [this] { return proc.mpeOn.load(); });   /* MPE, lit while on */
+        /* PHONE (under PROGRAM, across from MPE): the phone remote's QR code, lit while the remote is on */
         button(620, 236, [this] { proc.remote.showPanel(*this, juce::Rectangle<int>(48, 30).withCentre({620, 236})); },
                [this] { return proc.remote.isEnabled(); });
     }
@@ -1739,7 +1664,7 @@ void Panel::paintBackgroundRaw(juce::Graphics &g, float sc)
     underB(620, 168, "program");
     underB(912, 96, "compare");
     underB(912, 168, "write");
-    underB(912, 236, "load syx");
+    underB(912, 236, "mpe");
     underB(620, 236, "phone");
     {
         auto o = Rectangle<float>(666, 70, 200, 118).expanded(5.0f);

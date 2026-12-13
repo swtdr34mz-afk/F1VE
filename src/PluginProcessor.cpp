@@ -342,46 +342,6 @@ int Fake5Processor::writeProgram(const juce::String &name)
     return -1;
 }
 
-bool Fake5Processor::exportSyx(const juce::File &syx) const
-{
-    auto bytes = exportTake5Syx(currentProgram());
-    syx.deleteFile();
-    return syx.replaceWithData(bytes.data(), bytes.size());
-}
-
-int Fake5Processor::importSyx(const juce::File &syx)
-{
-    juce::MemoryBlock mb;
-    if (!syx.loadFileAsData(mb))
-        return -1;
-    auto progs = importTake5Syx((const uint8_t *)mb.getData(), mb.getSize());
-    if (progs.empty())
-        return -1;
-    auto folder = programFolder();
-    folder.createDirectory();
-    auto stem = juce::File::createLegalFileName(syx.getFileNameWithoutExtension()).substring(0, 40);
-    int n = 0;
-    juce::File first;
-    for (auto &p : progs) {
-        juce::XmlElement xml("FAKE5PROGRAM");
-        programToXml(p, xml);
-        auto file = folder.getChildFile(stem + " " + juce::String(n + 1).paddedLeft('0', 3) + " " +
-                                        juce::File::createLegalFileName(juce::String(p.name)) + ".fake5");
-        if (xml.writeTo(file)) {
-            if (!n)
-                first = file;
-            n++;
-        }
-    }
-    loadUserPrograms();
-    importedFirst = -1;
-    for (size_t i = 0; i < userFiles.size(); i++)
-        if (userFiles[i] == first)
-            importedFirst = NFACTORY + (int)i;
-    updateHostDisplay(ChangeDetails().withProgramChanged(true));
-    return n > 0 ? n : -1;
-}
-
 /* ------------------------------------------------------------------------------- the block --- */
 bool Fake5Processor::isBusesLayoutSupported(const BusesLayout &layouts) const
 {
