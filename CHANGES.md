@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.10.10
 - Smoother filter knobs (two smoothing stages, so DAW automation and the knob's steps glide without stairs); Drive gets louder evenly instead of dropping at the top, with anti-aliasing (ADAA) when driven hard <!-- no-announce -->
 
 ## 1.10.9
