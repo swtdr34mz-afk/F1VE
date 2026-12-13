@@ -5,6 +5,7 @@
 
 static const swtd::TipText kTips[] = {
     { "LEFT VOLUME", u8"Loudness and dirt." },
+    { "MPE", u8"MPE on or off: each note its own bend, pressure and slide." },
     { "VOLUME", u8"Loudness and dirt." },
     { "LEFT OVERDRIVE", u8"Loudness and dirt." },
     { "OVERDRIVE", u8"Loudness and dirt." },
@@ -33,8 +34,6 @@ static const swtd::TipText kTips[] = {
     { "WRITE", u8"Saves your sound." },
     { "DISPLAY COMPARE", u8"The saved version, for comparison." },
     { "COMPARE", u8"The saved version, for comparison." },
-    { "DISPLAY LOAD SYX", u8"Loads sounds from a real Take 5 file." },
-    { "LOAD SYX", u8"Loads sounds from a real Take 5 file." },
     { "CLOCK BPM", u8"Speed and note length." },
     { "BPM", u8"Speed and note length." },
     { "CLOCK CLK DIVIDE", u8"Speed and note length." },

@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- SysEx import removed: this is an instrument of its own, not an emulator of the hardware. Programs you imported before stay with your own programs <!-- no-announce -->
+- The button under WRITE is now MPE (on/off, lit while on) <!-- no-announce -->
 
 ## 1.10.10
 - Smoother filter knobs (two smoothing stages, so DAW automation and the knob's steps glide without stairs); Drive gets louder evenly instead of dropping at the top, with anti-aliasing (ADAA) when driven hard <!-- no-announce -->
