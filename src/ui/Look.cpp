@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (FAKE5) */
+#include <memory>
+#include <vector>
 #include "Look.h"
 #include "BinaryData.h"
 #include <map>
@@ -142,7 +144,7 @@ static juce::Path serrated(juce::Point<float> c, float r, int teeth, float depth
     return p;
 }
 
-void drawKnob(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, bool scale)
+void drawKnob(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, bool scale, bool photo)
 {
     using namespace juce;
     const float d = jmin(r.getWidth(), r.getHeight()), R = d * 0.5f;
@@ -179,6 +181,8 @@ void drawKnob(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, bool s
     }
     const KGeo G = knobGeo(r, kind);
     juce::ignoreUnused(ro);
+    if (!photo)
+        return;                                        /* (the knob itself: drawKnobTurning) */
     if (!big) {
         g.setOpacity(1.0f);
         g.drawImage(knobPhoto(), photoRect(G), RectanglePlacement::stretchToFit);
@@ -313,6 +317,125 @@ void drawKnob(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, bool s
     }
     g.setColour(Colours::black.withAlpha(0.55f));
     g.drawEllipse(cap, jmax(0.6f, rk * 0.03f));
+}
+
+float knobTurn(float pos, KnobKind kind)
+{
+    if (kind == KnobKind::encoder || pos < 0.0f)
+        return 0.0f;
+    return (juce::jlimit(0.0f, 1.0f, pos) - 0.5f) * (A1 - A0);
+}
+juce::Point<float> knobCentre(juce::Rectangle<float> r, KnobKind kind) { return knobGeo(r, kind).cs; }
+
+/* the photo split in two, once per size: its light (each ring averaged over a wide arc round the knob's centre: what
+ * the lamp does) and its structure (the rest: flutes, grain, dust). Turned, the structure moves, the light stays. */
+namespace
+{
+struct TurnSrc {
+    int W = 0;
+    float cx = 0, cy = 0, rad = 0;
+    std::vector<float> orig, base, det;   /* premultiplied RGBA */
+};
+float samp(const std::vector<float> &a, int W, float x, float y, int ch)
+{
+    x = juce::jlimit(0.0f, (float)W - 1.001f, x), y = juce::jlimit(0.0f, (float)W - 1.001f, y);
+    int x0 = (int)x, y0 = (int)y;
+    float fx = x - (float)x0, fy = y - (float)y0;
+    auto at = [&](int xx, int yy) { return a[((size_t)yy * (size_t)W + (size_t)xx) * 4 + (size_t)ch]; };
+    return (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy) + (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy;
+}
+std::shared_ptr<const TurnSrc> makeTurnSrc(const juce::Image &photo, int W, float cx, float cy, float rad)
+{
+    auto s = std::make_shared<TurnSrc>();
+    s->W = W, s->cx = cx, s->cy = cy, s->rad = rad;
+    const size_t n = (size_t)W * (size_t)W * 4;
+    s->orig.assign(n, 0.0f), s->base.assign(n, 0.0f), s->det.assign(n, 0.0f);
+    juce::Image im = photo.rescaled(W, W, juce::Graphics::highResamplingQuality);
+    {
+        juce::Image::BitmapData bd(im, juce::Image::BitmapData::readOnly);
+        for (int y = 0; y < W; y++)
+            for (int x = 0; x < W; x++) {
+                auto c = bd.getPixelColour(x, y);
+                float a = c.getFloatAlpha();
+                size_t i = ((size_t)y * (size_t)W + (size_t)x) * 4;
+                s->orig[i] = c.getFloatRed() * a, s->orig[i + 1] = c.getFloatGreen() * a, s->orig[i + 2] = c.getFloatBlue() * a, s->orig[i + 3] = a;
+            }
+    }
+    const int K = 24;
+    const float span = 1.1f;   /* (+-63 degrees: wider than any flute or speck, narrower than the lamp's light) */
+    for (int y = 0; y < W; y++)
+        for (int x = 0; x < W; x++) {
+            size_t i = ((size_t)y * (size_t)W + (size_t)x) * 4;
+            float dx = (float)x + 0.5f - cx, dy = (float)y + 0.5f - cy, rr = std::sqrt(dx * dx + dy * dy);
+            if (rr > rad || rr < 0.5f) {
+                for (int ch = 0; ch < 4; ch++)
+                    s->base[i + ch] = s->orig[i + ch];
+                continue;
+            }
+            float a0 = std::atan2(dy, dx), acc[4] = {0, 0, 0, 0}, wsum = 0;
+            for (int k = -K; k <= K; k++) {
+                float t = (float)k / (float)K, wgt = 0.5f + 0.5f * std::cos(t * juce::MathConstants<float>::pi);
+                float a = a0 + t * span;
+                float sx = cx + rr * std::cos(a) - 0.5f, sy = cy + rr * std::sin(a) - 0.5f;
+                for (int ch = 0; ch < 4; ch++)
+                    acc[ch] += wgt * samp(s->orig, W, sx, sy, ch);
+                wsum += wgt;
+            }
+            for (int ch = 0; ch < 4; ch++) {
+                s->base[i + ch] = acc[ch] / wsum;
+                s->det[i + ch] = s->orig[i + ch] - s->base[i + ch];
+            }
+        }
+    return s;
+}
+} // namespace
+
+void drawKnobTurning(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, float pos)
+{
+    using namespace juce;
+    const KGeo G = knobGeo(r, kind);
+    const auto pr = photoRect(G);
+    const float sc = jmax(1.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
+    const int W = jlimit(8, 1024, (int)std::ceil(pr.getWidth() * sc));
+    const float s = (float)W / pr.getWidth();
+    const float cx = (G.cs.x - pr.getX()) * s, cy = (G.cs.y - pr.getY()) * s;
+    const float rad = (G.big ? G.rs * 1.04f : G.rs * 1.06f) * s;   /* (the knob: CUTOFF's bell stays put) */
+    /* the split is kept per photo and size (shared: every small knob the same) */
+    static thread_local std::shared_ptr<const TurnSrc> cache[2];
+    auto &src = cache[G.big ? 1 : 0];
+    if (!src || src->W != W || std::abs(src->cx - cx) > 0.01f || std::abs(src->cy - cy) > 0.01f || std::abs(src->rad - rad) > 0.01f)
+        src = makeTurnSrc(photoOf(G), W, cx, cy, rad);
+    const TurnSrc &S = *src;
+    const float a = knobTurn(pos, kind), ca = std::cos(-a), sa = std::sin(-a);
+    Image im(Image::ARGB, W, W, true);
+    {
+        Image::BitmapData bd(im, Image::BitmapData::writeOnly);
+        for (int y = 0; y < W; y++)
+            for (int x = 0; x < W; x++) {
+                size_t i = ((size_t)y * (size_t)W + (size_t)x) * 4;
+                float A = S.orig[i + 3];
+                if (A <= 0.0f)
+                    continue;
+                float dx = (float)x + 0.5f - cx, dy = (float)y + 0.5f - cy, rr = std::sqrt(dx * dx + dy * dy);
+                float px[4];
+                if (rr > rad) {
+                    for (int ch = 0; ch < 4; ch++)
+                        px[ch] = S.orig[i + ch];
+                } else {
+                    float sx = cx + dx * ca - dy * sa - 0.5f, sy = cy + dx * sa + dy * ca - 0.5f;
+                    float blend = jlimit(0.0f, 1.0f, (rad - rr) / jmax(1.0f, rad * 0.04f));   /* (no seam at the edge) */
+                    for (int ch = 0; ch < 4; ch++) {
+                        float turned = S.base[i + ch] + samp(S.det, W, sx, sy, ch);
+                        px[ch] = turned * blend + S.orig[i + ch] * (1.0f - blend);
+                    }
+                }
+                float al = jlimit(0.0f, 1.0f, A);
+                float rr8 = jlimit(0.0f, al, px[0]), gg8 = jlimit(0.0f, al, px[1]), bb8 = jlimit(0.0f, al, px[2]);
+                bd.setPixelColour(x, y, al > 0.0f ? Colour::fromFloatRGBA(rr8 / al, gg8 / al, bb8 / al, al) : Colours::transparentBlack);
+            }
+    }
+    g.setOpacity(1.0f);
+    g.drawImage(im, pr, RectanglePlacement::stretchToFit);
 }
 
 void drawKnobPointer(juce::Graphics &g, juce::Rectangle<float> r, float pos, KnobKind kind)
