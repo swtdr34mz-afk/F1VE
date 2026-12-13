@@ -1217,7 +1217,9 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     };
     Wave w1, w2;
     float amax = 0.0f;
-    const float kRes = 0.98f * std::pow(maxf(cur[SM_RES] + stp[SM_RES] * (float)CH, 0.0f), 0.4f);   /* (once a chunk: it glides slowly) */
+    const float rNow = maxf(cur[SM_RES] + stp[SM_RES] * (float)CH, 0.0f);
+    /* the last few percent tip it over the edge: like the hardware, full resonance sings on its own */
+    const float kRes = 0.98f * std::pow(rNow, 0.4f) + 0.12f * clampf((rNow - 0.92f) * 12.5f, 0.0f, 1.0f);   /* (once a chunk: it glides slowly) */
 
     for (int s = 0; s < CH; s++) {
         for (int i = 0; i < NSM; i++)
