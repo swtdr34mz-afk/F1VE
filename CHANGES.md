@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.10.16
 - Fixed: RESONANCE did next to nothing after the last filter update. It now grows clearly over the whole knob at every cutoff, keeps most of the bass and self-oscillates at the top.
 
 ## 1.10.15
