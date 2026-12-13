@@ -77,6 +77,22 @@ inline float softT(float x)
     float x2 = x * x;
     return x * (27.0f + x2) / (27.0f + 9.0f * x2);
 }
+
+/* softT's antiderivative, and softT run with it (ADAA): a hard-driven stage then makes far less aliasing. up: the
+   stage's last input (kept per voice) */
+inline float softTInt(float x)
+{
+    float a = x < 0.0f ? -x : x;
+    if (a > 3.0f)
+        return 2.3483925f + (a - 3.0f);
+    return a * a * (1.0f / 18.0f) + 1.3333333f * std::log(1.0f + a * a * (1.0f / 3.0f));
+}
+inline float softTAD(float u, float &up)
+{
+    float du = u - up, y = (du > 1e-3f || du < -1e-3f) ? (softTInt(u) - softTInt(up)) / du : softT(0.5f * (u + up));
+    up = u;
+    return y;
+}
 /* sin(2 pi ph), ph 0..1 (a parabola refined: 0.1 % off, no table) */
 inline float sinTurn(float ph)
 {

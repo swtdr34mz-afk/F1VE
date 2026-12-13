@@ -107,6 +107,7 @@ private:
     enum { ES_IDLE, ES_DELAY, ES_ATT, ES_DEC, ES_REL };
 
     struct Voice {
+        float adu = 0.0f;                        /* DRIVE: its last input (ADAA) */
         long starts = 0;                         /* (how often it was struck: for the tests) */
         int note = -1, key = -1;                 /* key: the id of what plays it (a key, the arp, the sequencer) */
         int ch = 0;                              /* MPE: its channel; its own bend, pressure, slide (around 0) */
@@ -147,6 +148,8 @@ private:
     Voice V[MAXV];
     int nVoices = 5, quality = 1;
     float sr = 44100.0f, tuneSemis = 0.0f;
+    float knobSm[3][2] = {};   /* CUTOFF, RESONANCE, DRIVE eased (no stairs) */
+    bool knobOk = false;
     const float *tab = nullptr;
     uint32_t ageN = 0, noiseSeed = 0x2545F491u, lfoSeed = 0x9E3779B9u;
     float bendV = 0, mwV = 0, prV = 0, brV = 0, ftV = 0, exV = 0;

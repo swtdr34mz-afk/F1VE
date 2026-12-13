@@ -1137,12 +1137,12 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
                                           : clampf((float)P[P_E2_AMT] + d[MD_ENV2_AMT], -127.0f, 127.0f);
     if ((routing == ER_FILTER_AMP && P[P_E1_VEL]) || (routing != ER_FILTER_AMP && P[P_E2_VEL]))
         famt *= 0.12f + 0.88f * v.vel;
-    float cutU = (float)P[P_CUTOFF] + d[MD_CUTOFF] * (1023.0f / 127.0f) + (mpe && v.ch >= 2 ? v.mslide * 500.0f : 0.0f);
+    float cutU = knobSm[0][1] + d[MD_CUTOFF] * (1023.0f / 127.0f) + (mpe && v.ch >= 2 ? v.mslide * 500.0f : 0.0f);
     float oct0 = cutoffOct(cutU) + ((float)P[P_KEYAMT] / 127.0f) * (v.p1 - 60.0f) / 12.0f + vint * v.vt[2] * 0.22f +
                  spr * S_COL[v.idx] * (1.0f / 12.0f);
     float envOct = famt / 127.0f * 9.0f;
-    float reso = clampf((float)P[P_RESO] + d[MD_RESO], 0.0f, 127.0f) / 127.0f;
-    float drv = clampf((float)P[P_DRIVE] + d[MD_DRIVE], 0.0f, 127.0f) / 127.0f;
+    float reso = clampf(knobSm[1][1] + d[MD_RESO], 0.0f, 127.0f) / 127.0f;
+    float drv = clampf(knobSm[2][1] + d[MD_DRIVE], 0.0f, 127.0f) / 127.0f;
     /* the amplifier */
     float ampAmt = 1.0f;
     if (routing == ER_FILTER_AMP) {
@@ -1288,6 +1288,8 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
          * the filter growls and squelches rather than choking its own resonance */
         const float dA = 2.0f - 1.38f * std::sqrt(drvC * std::sqrt(drvC)), dB = 0.6f * dA * drvC, dB0 = dA * softT(dB / dA);
         const float dInv = 1.0f / dA;
+        const float dLev = (1.0f + 0.3f * drvC) * std::pow(2.0f / dA, 0.57f);   /* (the ceiling comes down: made up, so it gets
+                                                                                  louder evenly as it drives, never quieter) */
         float fmI = cur[SM_FM];
         float sub = 0.0f, o2 = 0.0f, yos[4];
         for (int q = 0; q < os; q++) {
@@ -1304,9 +1306,9 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
             }
             sub = v.subR.out(v.flip);
             float x = cur[SM_G1] * o1 + cur[SM_G2] * o2 + cur[SM_GS] * sub + (cur[SM_GN] + 2e-5f) * nz;
-            float pre = dA * softT((x * dg * 1.35f + dB) * dInv) - dB0;   /* (the mixer runs hot, as on the Take 5) */
+            float pre = dA * softTAD((x * dg * 1.35f + dB) * dInv, v.adu) - dB0;   /* (ADAA: driven hard, no aliasing) */   /* (the mixer runs hot, as on the Take 5) */
             float y = f4(pre, g, k);
-            yos[q] = y * (1.0f + 0.3f * k) * (1.0f / 1.25f) * (1.0f + 0.75f * drvC) + cur[SM_GB] * o2;
+            yos[q] = y * (1.0f + 0.3f * k) * (1.0f / 1.25f) * dLev + cur[SM_GB] * o2;
         }
         float y;
         if (os == 4)
@@ -1370,6 +1372,15 @@ void Engine::chunk()
         const float in[6] = {bendV, mwV, prV, brV, ftV, exV}, kc = 1.0f - std::exp(-dt / 0.005f);
         for (int i = 0; i < 6; i++)
             ctl[i] = flushDn(ctl[i] + (in[i] - ctl[i]) * kc);
+    }
+    {   /* CUTOFF, RESONANCE and DRIVE eased (two stages of 12 ms): a host's block-rate automation and the knob's steps glide */
+        const int16_t *Q = prog.p;
+        const float tg[3] = {(float)Q[P_CUTOFF], (float)Q[P_RESO], (float)Q[P_DRIVE]}, ks = 1.0f - std::exp(-dt / 0.012f);
+        if (!knobOk) { for (int j = 0; j < 3; j++) knobSm[j][0] = knobSm[j][1] = tg[j]; knobOk = true; }
+        for (int j = 0; j < 3; j++) {
+            knobSm[j][0] += (tg[j] - knobSm[j][0]) * ks;
+            knobSm[j][1] += (knobSm[j][0] - knobSm[j][1]) * ks;
+        }
     }
     clockChunk();
     /* LFO 1: one for all the voices */
