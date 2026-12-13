@@ -8,6 +8,7 @@ Discord post follow.
 
 ## Unreleased
 
+## 1.10.14
 - The filter re-voiced against recordings of a real Take 5 (cutoff x resonance grid): with the resonance up the bass now stays, and the peak is round and grows to ~7.5 dB at full, as on the hardware, instead of thinning out and whistling
 
 ## 1.10.13
