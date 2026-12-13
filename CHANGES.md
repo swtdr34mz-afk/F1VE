@@ -8,6 +8,8 @@ Discord post follow.
 
 ## Unreleased
 
+- The filter re-voiced against recordings of a real Take 5 (cutoff x resonance grid): with the resonance up the bass now stays, and the peak is round and grows to ~7.5 dB at full, as on the hardware, instead of thinning out and whistling
+
 ## 1.10.13
 - SysEx import removed: this is an instrument of its own, not an emulator of the hardware. Programs you imported before stay with your own programs <!-- no-announce -->
 - The button under WRITE is now MPE (on/off, lit while on) <!-- no-announce -->

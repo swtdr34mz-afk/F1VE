@@ -1206,7 +1206,9 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     auto f4 = [&v](float x, float g, float k) {
         float fb = 0.5f * (v.f[3] + v.ffb);
         v.ffb = v.f[3];
-        float u = sat(x - 4.0f * k * fb + 0.06f) - 0.0597f;   /* (a little offset: the chip's even harmonics) */
+        /* the feedback takes away only what the filter adds over its input (its passband held), as measured on a Take 5:
+         * with the resonance up the bass stays, the peak grows round over it, the sound doesn't thin out */
+        float u = sat(x - 4.0f * k * (fb - x) + 0.06f) - 0.0597f;   /* (a little offset: the chip's even harmonics) */
         v.f[0] += g * ota(u - v.f[0]);
         v.f[1] += g * ota(v.f[0] - v.f[1]);
         v.f[2] += g * ota(v.f[1] - v.f[2]);
@@ -1215,6 +1217,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     };
     Wave w1, w2;
     float amax = 0.0f;
+    const float kRes = 0.98f * std::pow(maxf(cur[SM_RES] + stp[SM_RES] * (float)CH, 0.0f), 0.4f);   /* (once a chunk: it glides slowly) */
 
     for (int s = 0; s < CH; s++) {
         for (int i = 0; i < NSM; i++)
@@ -1281,7 +1284,9 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         float hz = minf(20.0f * fexp2(clampf(oct, -1.5f, 10.6f)), wmax);
         float g = 1.0f - fexp2(-wk * hz * 1.4427f * 1.06f);
         const float drvC = maxf(cur[SM_DRV], 0.0f);
-        float k = cur[SM_RES] * 1.24f * (1.0f + 0.28f * drvC);   /* (driven, the resonance bites harder, not less) */
+        /* RESONANCE as measured on a Take 5 (C0PYC4T, cutoff x resonance grid): a round peak of ~1, ~4 and ~7.5 dB at
+         * a third, two thirds and full, about the same at any cutoff (held up a little as the cutoff climbs) */
+        float k = kRes * (1.0f + 0.6f * g) * (1.0f + 0.28f * drvC);   /* (driven, the resonance bites harder, not less) */
         float dg = 1.0f + 7.0f * drvC * std::sqrt(drvC);
         /* DRIVE: its own stage before the filter (an asymmetric soft clip whose ceiling comes down as it is turned up),
          * so the harmonics it makes go through the filter while the resonance keeps its headroom in the loop: driven,
@@ -1308,7 +1313,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
             float x = cur[SM_G1] * o1 + cur[SM_G2] * o2 + cur[SM_GS] * sub + (cur[SM_GN] + 2e-5f) * nz;
             float pre = dA * softTAD((x * dg * 1.35f + dB) * dInv, v.adu) - dB0;   /* (ADAA: driven hard, no aliasing) */   /* (the mixer runs hot, as on the Take 5) */
             float y = f4(pre, g, k);
-            yos[q] = y * (1.0f + 0.3f * k) * (1.0f / 1.25f) * dLev + cur[SM_GB] * o2;
+            yos[q] = y * (1.0f / 1.25f) * dLev + cur[SM_GB] * o2;
         }
         float y;
         if (os == 4)
