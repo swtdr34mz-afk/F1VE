@@ -48,7 +48,7 @@ int main(int argc, char **argv)
         for (auto *k : c->getChildren())
             if (auto *lv = dynamic_cast<Fake5Panel::Live *>(k))
                 lv->poll();
-    {
+    if (std::getenv("RCLICK")) {   /* (right-clicks every knob: now opens MIDI Learn's menu, which needs a screen) */
         auto values = [&proc] {
             std::vector<float> v;
             for (auto *p : proc.getParameters())

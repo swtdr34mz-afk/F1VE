@@ -100,13 +100,34 @@ public:
             body = juce::Image(juce::Image::ARGB, juce::jmax(1, (int)std::ceil(r.getWidth() * sc)), juce::jmax(1, (int)std::ceil(r.getHeight() * sc)), true);
             juce::Graphics bg(body);
             bg.addTransform(juce::AffineTransform::scale(sc));
-            drawKnob(bg, r, shownKind, true);
-            drawKnobWear(bg, r, shownKind, getX() * 31 + getY() * 17);
-            if (auto *pa = getParentComponent())
-                drawKnobLight(bg, r, shownKind, (float)getBounds().getCentreX() / (float)juce::jmax(1, pa->getWidth()),
-                              (float)getBounds().getCentreY() / (float)juce::jmax(1, pa->getHeight()), getX() * 13 + getY() * 7);
+            drawKnob(bg, r, shownKind, true, false);   /* (scale and shadow: the knob itself turns, below) */
+            auto layer = [&](juce::Image &im) {
+                im = juce::Image(juce::Image::ARGB, body.getWidth(), body.getHeight(), true);
+                return std::make_unique<juce::Graphics>(im);
+            };
+            {
+                auto wg = layer(wear);
+                wg->addTransform(juce::AffineTransform::scale(sc));
+                drawKnobWear(*wg, r, shownKind, getX() * 31 + getY() * 17);
+            }
+            {
+                auto lg = layer(light);
+                lg->addTransform(juce::AffineTransform::scale(sc));
+                if (auto *pa = getParentComponent())
+                    drawKnobLight(*lg, r, shownKind, (float)getBounds().getCentreX() / (float)juce::jmax(1, pa->getWidth()),
+                                  (float)getBounds().getCentreY() / (float)juce::jmax(1, pa->getHeight()), getX() * 13 + getY() * 7);
+            }
         }
         g.drawImage(body, r, juce::RectanglePlacement::stretchToFit);
+        /* the knob turns as a whole: its photo's structure and its wear with the pointer; the lamp's light stays */
+        drawKnobTurning(g, r, shownKind, shownPos);
+        {
+            juce::Graphics::ScopedSaveState st(g);
+            auto cc = knobCentre(r, shownKind);
+            g.addTransform(juce::AffineTransform::rotation(knobTurn(shownPos, shownKind), cc.x, cc.y));
+            g.drawImage(wear, r, juce::RectanglePlacement::stretchToFit);
+        }
+        g.drawImage(light, r, juce::RectanglePlacement::stretchToFit);
         drawKnobPointer(g, r, shownPos, shownKind);
     }
     void poll() override
@@ -242,7 +263,7 @@ private:
     KnobKind kind, shownKind, bodyKind;
     float shownPos = -1.0f, startY = 0.0f, acc = 0.0f, bodyScale = 0.0f, startV = 0.0f;
     bool rightClick = false;
-    juce::Image body;
+    juce::Image body, wear, light;
 public:
     /* the tooltip's parameter (SwtdHelp.h): as the host's right-click menu has it */
     swtd::Found tip() { swtd::Found f; f.param = target ? target() : nullptr; return f; }

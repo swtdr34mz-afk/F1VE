@@ -44,7 +44,11 @@ public:
 enum class KnobKind { pot, bipolar, encoder, big, plain };   /* plain: a pointer, no scale (a switch with its LEDs) */
 /* a knob in r (square), seen from above: its scale (a pot's), the black knurled skirt, the light grey cap. The body is
  * drawn once and kept; the line (drawKnobPointer) moves. pos 0..1 (an encoder: turns, any value) */
-void drawKnob(juce::Graphics &, juce::Rectangle<float> r, KnobKind kind, bool scale = true);
+void drawKnob(juce::Graphics &, juce::Rectangle<float> r, KnobKind kind, bool scale = true, bool photo = true);
+/* the knob itself, turned to pos: the photo's structure (flutes, grain, dust) turns, its light stays where the lamp is */
+void drawKnobTurning(juce::Graphics &, juce::Rectangle<float> r, KnobKind kind, float pos);
+float knobTurn(float pos, KnobKind kind);                          /* (radians from the photo's own position) */
+juce::Point<float> knobCentre(juce::Rectangle<float> r, KnobKind kind);
 void drawKnobPointer(juce::Graphics &, juce::Rectangle<float> r, float pos, KnobKind kind);
 /* a Take 5 button: a small square key with a fine grid, glowing red from inside when lit */
 void drawButton(juce::Graphics &, juce::Rectangle<float> r, bool lit, bool down, bool over);
