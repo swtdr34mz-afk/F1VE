@@ -7,7 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-- RESONANCE matched to a new recording of a real Take 5: much stronger peak (up to about +30 dB), the bass kept at every setting, a fatter low end at low cutoffs.
+- RESONANCE matched to a new recording of a real Take 5: gentle in the first third, then a much stronger peak (about +30 dB from two thirds on), the bass kept at every setting, a fatter low end at low cutoffs.
 - The knobs now turn as a whole, not just their line: the grip, the grain and the wear turn with them, while the lamp's light stays where it is.
 
 ## 1.10.16

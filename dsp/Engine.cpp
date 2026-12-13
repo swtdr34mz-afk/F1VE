@@ -1219,7 +1219,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     float amax = 0.0f;
     const float rNow = maxf(cur[SM_RES] + stp[SM_RES] * (float)CH, 0.0f);
     /* the last few percent tip it over the edge: like the hardware, full resonance sings on its own */
-    const float kRes = std::pow(rNow, 0.85f) + 0.12f * clampf((rNow - 0.92f) * 12.5f, 0.0f, 1.0f);   /* (once a chunk: it glides slowly) */
+    const float kRes = minf(2.1f * std::pow(rNow, 2.27f), 0.97f) + 0.12f * clampf((rNow - 0.92f) * 12.5f, 0.0f, 1.0f);   /* (once a chunk: it glides slowly) */
 
     for (int s = 0; s < CH; s++) {
         for (int i = 0; i < NSM; i++)
@@ -1286,8 +1286,8 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         float hz = minf(20.0f * fexp2(clampf(oct, -1.5f, 10.6f)), wmax);
         float g = 1.0f - fexp2(-wk * hz * 1.4427f * 1.06f);
         const float drvC = maxf(cur[SM_DRV], 0.0f);
-        /* RESONANCE matched to a Take 5 (C0PYC4T, 13.12.2026): at a middle cutoff the peak ~+10 dB at a third, ~+25 at
-         * two thirds, ~+30 at full, the bass held; at a low cutoff the low harmonics swell; the top self-oscillates */
+        /* RESONANCE matched to a Take 5 (C0PYC4T, 13.12.2026): at a middle cutoff the peak ~+10 dB at a third, ~+30 from
+         * two thirds on, the bass held; at a low cutoff the low harmonics swell; the last few percent self-oscillate */
         float k = kRes * (1.0f + 0.6f * g) * (1.0f + 0.28f * drvC);   /* (driven, the resonance bites harder, not less) */
         float dg = 1.0f + 7.0f * drvC * std::sqrt(drvC);
         /* DRIVE: its own stage before the filter (an asymmetric soft clip whose ceiling comes down as it is turned up),
