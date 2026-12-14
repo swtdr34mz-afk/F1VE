@@ -7,6 +7,10 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Fixed: an effect could go silent after switching quickly between effect types (e.g. Distortion no longer heard until switched again).
+- The OCTAVE knobs, and every knob, no longer store the drag past an end: the way back starts at once.
+- The endless encoders (TYPE, select, value ...) now turn as you turn them.
+- The effect knobs' names follow the effect: Rate / Depth / LPF for Chorus, Gain / Level / Tone for Distortion and so on (the delays keep Time, Depth/Mix, Fback/Misc).
 
 ## 1.10.18
 - Sound: more analogue - the oscillators drift slowly like real VCOs (a gentle wander every few seconds instead of a fast wobble), and a new output stage keeps big chords clean: a limiter rides the level instead of clipping, a little low-end weight, shrill highs tamed. Your patches keep their own character. <!-- no-announce -->

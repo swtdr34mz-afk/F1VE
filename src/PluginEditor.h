@@ -86,6 +86,7 @@ private:
     std::vector<Live *> live;
     juce::Image background;
     float backgroundScale = 0.0f;
+    int fxShown = -1;                        /* (the EFFECT knobs' names follow the type: the picture redrawn on a change) */
     std::vector<double> taps;
     juce::Component::SafePointer<juce::AlertWindow> dialog;
     std::unique_ptr<juce::FileChooser> chooser;

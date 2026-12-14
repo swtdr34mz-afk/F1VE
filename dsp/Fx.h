@@ -231,6 +231,10 @@ public:
                         clearState();
                     }
                 }
+            } else if (wantType != type && xf <= 0.0f) {  /* (switched again while silent: take the new type now, or it never comes) */
+                type = wantType;
+                clearState();
+                prime = -1;
             } else if (wantType == type && wantOn && xf < 1.0f) {
                 if (xf == 0.0f && prime < 0) {               /* switched on: emptied, then 30 ms filled before it is heard */
                     clearState();
