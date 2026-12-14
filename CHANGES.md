@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.10.19
 - Fixed: an effect could go silent after switching quickly between effect types (e.g. Distortion no longer heard until switched again).
 - The OCTAVE knobs, and every knob, no longer store the drag past an end: the way back starts at once.
 - The endless encoders (TYPE, select, value ...) now turn as you turn them.
