@@ -397,6 +397,16 @@ public:
         if (ch)
             repaint();
     }
+    /* only on an LED itself: the box round an arc of them covers the knob inside it (OCTAVE), which must stay grabbable */
+    bool hitTest(int x, int y) override
+    {
+        if (!pick)
+            return false;
+        for (auto &q : pts)
+            if ((q - getPosition().toFloat()).getDistanceFrom({(float)x, (float)y}) < 9.0f)
+                return true;
+        return false;
+    }
     void mouseDown(const juce::MouseEvent &e) override
     {
         if (hostMenu(*this, e, param ? param() : nullptr) || !pick)
