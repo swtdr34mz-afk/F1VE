@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Sound: more analogue - the oscillators drift slowly like real VCOs (a gentle wander every few seconds instead of a fast wobble), and a new output stage keeps big chords clean: a limiter rides the level instead of clipping, a little low-end weight, shrill highs tamed. Your patches keep their own character. <!-- no-announce -->
 
 ## 1.10.17
 - RESONANCE matched to a new recording of a real Take 5: gentle in the first third, then a much stronger peak (about +30 dB from two thirds on), the bass kept at every setting, a fatter low end at low cutoffs.

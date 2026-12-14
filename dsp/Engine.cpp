@@ -167,6 +167,7 @@ void Engine::prepare(double sampleRate)
     plate.prepare(sr);
     dcK = 1.0f - 2.0f * PI * 8.0f / sr;
     warmK = 1.0f - std::exp(-2.0f * PI * 120.0f / sr);
+    aout.prepare(sr);
     warmL = warmR = 0.0f;
     dcL = dcR = dcxL = dcxR = 0.0f;
     for (float &c : ctl)
@@ -652,6 +653,7 @@ void Engine::allOff()
 }
 void Engine::panic()
 {
+    aout.reset();
     allOff();
     for (auto &v : V) {
         for (auto &e : v.e) {
@@ -1084,9 +1086,9 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         if (--v.drn <= 0) {
             v.dt1 = rndF(v.seed);
             v.dt2 = rndF(v.seed);
-            v.drn = (int)((0.25f + 0.5f * (float)(rndU(v.seed) & 1023u) / 1023.0f) / dt);
+            v.drn = (int)((1.5f + 2.5f * (float)(rndU(v.seed) & 1023u) / 1023.0f) / dt);
         }
-        float kd = 1.0f - std::exp(-dt / 0.3f);
+        float kd = 1.0f - std::exp(-dt / 1.2f);   /* (as OBERBUERGERMEISTER: a slow drift, never a jitter) */
         v.dr1 += (v.dt1 - v.dr1) * kd;
         v.dr2 += (v.dt2 - v.dr2) * kd;
     }
@@ -1462,8 +1464,8 @@ void Engine::chunk()
     for (int i = 0; i < CH; i++) {
         warmL += (outL[i] - warmL) * warmK;
         warmR += (outR[i] - warmR) * warmK;
-        outL[i] = softT((outL[i] + 0.22f * warmL) * 0.8f) * 1.25f;
-        outR[i] = softT((outR[i] + 0.22f * warmR) * 0.8f) * 1.25f;
+        outL[i] = swtdout::knee(outL[i] + 0.22f * warmL, 0.9f, 1.3f);   /* (clean for chords: only far past the top it rounds) */
+        outR[i] = swtdout::knee(outR[i] + 0.22f * warmR, 0.9f, 1.3f);
     }
     warmL = flushDn(warmL);
     warmR = flushDn(warmR);
@@ -1476,6 +1478,9 @@ void Engine::chunk()
               (float)P[P_REV_PREDELAY] + gdst[MD_REV_PREDELAY], (float)P[P_REV_DECAY] + gdst[MD_REV_DECAY],
               (float)P[P_REV_TONE] + gdst[MD_REV_TONE] * 0.5f);
     plate.process(outL, outR, CH);
+    /* the high guard and the limiter (AnalogOut.h, as OBERBUERGERMEISTER's): a big chord comes out quieter, never
+       distorted, never past -3 dBFS */
+    aout.process(outL, outR, CH, false);
     float pk = 0.0f;
     for (int i = 0; i < CH; i++)
         pk = maxf(pk, maxf(std::fabs(outL[i]), std::fabs(outR[i])));

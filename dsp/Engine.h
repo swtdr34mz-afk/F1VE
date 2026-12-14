@@ -26,6 +26,7 @@
 #pragma once
 #include "Dsp.h"
 #include "Fx.h"
+#include "AnalogOut.h"
 #include "Params.h"
 
 namespace f5
@@ -191,6 +192,7 @@ private:
     float lastOut = 0.0f, meterLvl = 0.0f;
     float dcL = 0, dcR = 0, dcxL = 0, dcxR = 0, dcK = 0.999f;
     float warmL = 0, warmR = 0, warmK = 0.01f;   /* the output stage's low warmth */
+    swtdout::AnalogOut aout;                     /* the high guard and the limiter at the end */
     int uniN = 1;
     Overdrive od;
     Effect fx;
