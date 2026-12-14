@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Fixed: the OCTAVE knobs could only be grabbed at one spot, elsewhere the click went to their LEDs and the value jumped. The LEDs now answer only right on themselves.
 
 ## 1.10.20
 - Fix: presets you moved or deleted (e.g. the Legacy folder) no longer come back on the next start or update. <!-- no-announce -->
