@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.10.21
 - Fixed: the OCTAVE knobs could only be grabbed at one spot, elsewhere the click went to their LEDs and the value jumped. The LEDs now answer only right on themselves.
 
 ## 1.10.20
