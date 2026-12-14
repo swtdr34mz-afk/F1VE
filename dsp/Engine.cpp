@@ -1481,6 +1481,18 @@ void Engine::chunk()
     /* the high guard and the limiter (AnalogOut.h, as OBERBUERGERMEISTER's): a big chord comes out quieter, never
        distorted, never past -3 dBFS */
     aout.process(outL, outR, CH, false);
+    if (aout.tookNaN()) {               /* a NaN somewhere upstream: clear what holds it (else silence until prepare) */
+        const bool pl = playing;
+        const auto sp = prog.p[P_SEQ_PLAY];
+        panic();
+        for (auto &v : V) {
+            std::memset(v.f, 0, sizeof v.f);
+            v.ffb = v.adu = 0.0f;
+        }
+        dcL = dcR = dcxL = dcxR = 0.0f;
+        playing = pl;                   /* (the sequencer keeps running) */
+        prog.p[P_SEQ_PLAY] = sp;
+    }
     float pk = 0.0f;
     for (int i = 0; i < CH; i++)
         pk = maxf(pk, maxf(std::fabs(outL[i]), std::fabs(outR[i])));

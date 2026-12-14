@@ -7,6 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Fix: a fast swipe on the phone remote could crash the DAW; a wrong key from one device no longer locks out your phone. <!-- no-announce -->
+- Fix: program changes no longer click or restart the sequencer for a moment; switching FX TYPE no longer causes dropouts at small buffers. <!-- no-announce -->
+- Fix: MPE no longer switches itself on after a stuck note; MIDI Learn now writes clean automation; a project keeps its program by name. <!-- no-announce -->
 
 ## 1.10.21
 - Fixed: the OCTAVE knobs could only be grabbed at one spot, elsewhere the click went to their LEDs and the value jumped. The LEDs now answer only right on themselves.
