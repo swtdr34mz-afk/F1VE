@@ -321,7 +321,9 @@ void drawKnob(juce::Graphics &g, juce::Rectangle<float> r, KnobKind kind, bool s
 
 float knobTurn(float pos, KnobKind kind)
 {
-    if (kind == KnobKind::encoder || pos < 0.0f)
+    if (kind == KnobKind::encoder)
+        return pos;                                    /* (an encoder: its angle, as turned) */
+    if (pos < 0.0f)
         return 0.0f;
     return (juce::jlimit(0.0f, 1.0f, pos) - 0.5f) * (A1 - A0);
 }

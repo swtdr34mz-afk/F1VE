@@ -120,11 +120,12 @@ public:
         }
         g.drawImage(body, r, juce::RectanglePlacement::stretchToFit);
         /* the knob turns as a whole: its photo's structure and its wear with the pointer; the lamp's light stays */
-        drawKnobTurning(g, r, shownKind, shownPos);
+        const float tp = shownKind == KnobKind::encoder ? spin : shownPos;   /* (an encoder: the angle it was turned to) */
+        drawKnobTurning(g, r, shownKind, tp);
         {
             juce::Graphics::ScopedSaveState st(g);
             auto cc = knobCentre(r, shownKind);
-            g.addTransform(juce::AffineTransform::rotation(knobTurn(shownPos, shownKind), cc.x, cc.y));
+            g.addTransform(juce::AffineTransform::rotation(knobTurn(tp, shownKind), cc.x, cc.y));
             g.drawImage(wear, r, juce::RectanglePlacement::stretchToFit);
         }
         g.drawImage(light, r, juce::RectanglePlacement::stretchToFit);
@@ -185,13 +186,16 @@ public:
             if (range <= 40) {                       /* a few values: a step every so many pixels */
                 float px = juce::jlimit(3.0f, 18.0f, 200.0f / (float)juce::jmax(1, range)) * (fine ? 3.0f : 1.0f);
                 int v0 = (int)std::lround(p->convertFrom0to1(startV));
-                set(p, juce::jlimit(lo, hi, v0 + (int)std::lround(dy / px)));
+                int raw = v0 + (int)std::lround(dy / px);
+                if (raw > hi || raw < lo)            /* past an end: nothing stored, the way back starts right there */
+                    startY = e.position.y + (float)((raw > hi ? hi : lo) - v0) * px;
+                set(p, juce::jlimit(lo, hi, raw));
             } else {                                 /* many: the travel in 220 pixels (fine: 900) */
-                float v = juce::jlimit(0.0f, 1.0f, startV + dy / (fine ? 900.0f : 220.0f));
+                float v = clampTravel(e, dy, fine ? 900.0f : 220.0f);
                 set(p, (int)std::lround(p->convertFrom0to1(v)));
             }
         } else                                       /* a continuous one (VOLUME): its travel in 220 pixels */
-            p->setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, startV + dy / (fine ? 900.0f : 220.0f)));
+            p->setValueNotifyingHost(clampTravel(e, dy, fine ? 900.0f : 220.0f));
     }
     void mouseUp(const juce::MouseEvent &) override
     {
@@ -240,8 +244,22 @@ public:
     }
 
 private:
+    /* a knob's travel from where the drag began; past an end nothing is stored, the way back starts right there */
+    float clampTravel(const juce::MouseEvent &e, float dy, float span)
+    {
+        float v = startV + dy / span;
+        if (v > 1.0f || v < 0.0f) {
+            float edge = v > 1.0f ? 1.0f : 0.0f;
+            startY = e.position.y + (edge - startV) * span;
+        }
+        return juce::jlimit(0.0f, 1.0f, v);
+    }
     void turn(int n)
     {
+        if (kind == KnobKind::encoder) {         /* an endless encoder turns with its detents */
+            spin += 0.26f * (float)n;
+            repaint();
+        }
         if (onTurn) {
             onTurn(n);
             return;
@@ -261,7 +279,7 @@ private:
     std::function<void(juce::RangedAudioParameter *)> onTouch;
     std::function<void(int)> onTurn;
     KnobKind kind, shownKind, bodyKind;
-    float shownPos = -1.0f, startY = 0.0f, acc = 0.0f, bodyScale = 0.0f, startV = 0.0f;
+    float shownPos = -1.0f, startY = 0.0f, acc = 0.0f, bodyScale = 0.0f, startV = 0.0f, spin = 0.0f;
     bool rightClick = false;
     juce::Image body, wear, light;
 public:
@@ -1715,9 +1733,13 @@ void Panel::paintBackgroundRaw(juce::Graphics &g, float sc)
     title(1531, 30, "EFFECT");
     underB(FXX[0], FXR1 + 15, "ON");
     under(FXX[1], FXR1, "TYPE");
-    under(FXX[2], FXR1, "TIME");
-    under(FXX[3], FXR1, "DEPTH/MIX");
-    under(FXX[4], FXR1, "FBACK/MISC");
+    {   /* the delays keep the panel's names; the others say what their knobs do */
+        int ft = proc.value(P_FX_TYPE);
+        bool delay = ft <= 3;
+        under(FXX[2], FXR1, delay ? String("TIME") : String(fxKnobName(ft, 0)).toUpperCase());
+        under(FXX[3], FXR1, delay ? String("DEPTH/MIX") : String(fxKnobName(ft, 1)).toUpperCase());
+        under(FXX[4], FXR1, delay ? String("FBACK/MISC") : String(fxKnobName(ft, 2)).toUpperCase());
+    }
     underB(FXX[5], FXR1 - 26, "CLK SYNC");
     {
         float y = 160.0f;
@@ -1900,6 +1922,14 @@ void Panel::timerCallback()
 {
     for (auto *l : live)
         l->poll();
+    if (int ft = proc.value(P_FX_TYPE); ft != fxShown) {   /* the EFFECT knobs' names follow the type */
+        if (fxShown >= 0) {
+            background = juce::Image();
+            sharp.forget();
+            repaint();
+        }
+        fxShown = ft;
+    }
     /* (a moment's message gone: home again) */
     if (msg.isNotEmpty() && juce::Time::getMillisecondCounterHiRes() * 0.001 - shownAt > SHOW_FOR + 0.8)
         msg.clear();

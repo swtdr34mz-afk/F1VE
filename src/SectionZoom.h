@@ -69,6 +69,7 @@ struct Sharp
         return juce::jmax(density / rel, juce::jmin(density, cap));
     }
     /* whether the whole picture is to be made again (made at made, now wanted at want) */
+    void forget() { cache = juce::Image(); }   /* (the panel's picture changed: the sharp section too) */
     bool remake(const juce::Image &picture, float made, float want) const
     {
         return picture.isNull() || (!moving && std::fabs(want - made) > 0.01f);
