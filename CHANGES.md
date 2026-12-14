@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Fix: presets you moved or deleted (e.g. the Legacy folder) no longer come back on the next start or update. <!-- no-announce -->
 
 ## 1.10.19
 - Fixed: an effect could go silent after switching quickly between effect types (e.g. Distortion no longer heard until switched again).
