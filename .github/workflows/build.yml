@@ -169,7 +169,7 @@ jobs:
 
       - name: configure
         shell: bash
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release $([ "$RUNNER_OS" = Linux ] && echo -DFAKE5_HWTEST=ON)
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release $([ "$RUNNER_OS" = Linux ] && echo -DFAKE5_HWTEST=ON -DFAKE5_PROCTEST=ON)
 
       - name: build
         shell: bash
@@ -248,6 +248,15 @@ jobs:
         run: |
           cmake --build build --config Release --target Fake5HwTests --parallel 4
           xvfb-run -a build/Fake5HwTests_artefacts/Release/Fake5HwTests swtd-hw/synths/sequential-take-5.json
+
+      - name: processor tests (Linux)
+        # the processor as a host drives it: state round trip, an index past the end, a program found by name,
+        # the sequence as numbers and as old bytes, program changes while the sequencer runs (tests/proc_tests.cpp)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          cmake --build build --config Release --target Fake5ProcTests --parallel 4
+          xvfb-run -a build/Fake5ProcTests_artefacts/Release/Fake5ProcTests
 
       - name: pluginval (Linux)
         # the same check as on Windows, in a virtual screen. Up to three tries: pluginval's own VST3 host (stock JUCE 8

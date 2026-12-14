@@ -151,10 +151,11 @@ void Fake5Processor::applyProgram(const Program &p0, bool toHost)
         pending = p;
         live = p;
     }
-    pendingSet.store(true);
+    /* the parameters first, the flag last: a block in between must not take the new program with the old values */
     if (toHost)
         for (int i = 0; i < NPARAM; i++)
             params[i]->setValueNotifyingHost(params[i]->convertTo0to1((float)p.p[i]));
+    pendingSet.store(true);
 }
 
 const Program &Fake5Processor::storedProgram() const
@@ -183,8 +184,13 @@ const juce::String Fake5Processor::getProgramName(int index)
 
 juce::String Fake5Processor::programName() const
 {
-    juce::SpinLock::ScopedLockType lock(progLock);
-    return juce::String(live.name);
+    char n[NAME_LEN];
+    {
+        juce::SpinLock::ScopedLockType lock(progLock);   /* (only the copy under the lock, the String after it) */
+        std::memcpy(n, live.name, sizeof n);
+    }
+    n[NAME_LEN - 1] = 0;
+    return juce::String(n);
 }
 void Fake5Processor::setProgramName(const juce::String &n)
 {
@@ -252,13 +258,24 @@ juce::File Fake5Processor::programFolder()
 void Fake5Processor::programToXml(const Program &p, juce::XmlElement &x)
 {
     x.setAttribute("name", juce::String(p.name));
-    x.setAttribute("version", 1);
+    x.setAttribute("version", 2);   /* 2: the sequence also as numbers ("steps"), not only as raw bytes */
     for (int i = 0; i < NPARAM; i++)
         x.setAttribute(PARAMS[i].id, (int)p.p[i]);
     juce::MemoryBlock mb(&p.seq, sizeof p.seq);
     x.setAttribute("seq", mb.toBase64Encoding());
     juce::MemoryBlock cb(p.chord, sizeof p.chord);
     x.setAttribute("chord", cb.toBase64Encoding());
+    /* the same as plain numbers, independent of the struct's layout: "steps notes length | note vel ..." */
+    juce::String t;
+    t << SEQ_STEPS << ' ' << SEQ_NOTES << ' ' << (int)p.seq.length << " |";
+    for (int st = 0; st < SEQ_STEPS; st++)
+        for (int k = 0; k < SEQ_NOTES; k++)
+            t << ' ' << (int)p.seq.note[st][k] << ' ' << (int)p.seq.vel[st][k];
+    x.setAttribute("steps", t);
+    juce::String ch;
+    for (int k = 0; k < CHORD_N; k++)
+        ch << (k ? " " : "") << (int)p.chord[k];
+    x.setAttribute("chordNotes", ch);
 }
 
 bool Fake5Processor::programFromXml(const juce::XmlElement &x, Program &p)
@@ -267,12 +284,33 @@ bool Fake5Processor::programFromXml(const juce::XmlElement &x, Program &p)
     std::snprintf(p.name, NAME_LEN, "%s", x.getStringAttribute("name", "Program").substring(0, NAME_LEN - 1).toRawUTF8());
     for (int i = 0; i < NPARAM; i++)
         p.p[i] = (int16_t)juce::jlimit(PARAMS[i].lo, PARAMS[i].hi, x.getIntAttribute(PARAMS[i].id, PARAMS[i].def));
-    juce::MemoryBlock mb;
-    if (mb.fromBase64Encoding(x.getStringAttribute("seq")) && mb.getSize() == sizeof p.seq)
-        std::memcpy(&p.seq, mb.getData(), sizeof p.seq);
-    juce::MemoryBlock cb;
-    if (cb.fromBase64Encoding(x.getStringAttribute("chord")) && cb.getSize() == sizeof p.chord)
-        std::memcpy(p.chord, cb.getData(), sizeof p.chord);
+    const int version = x.getIntAttribute("version", 1);   /* (newer than this build: what it knows is read) */
+    if (version >= 2 && x.hasAttribute("steps")) {
+        /* the numbers: a file with fewer or more steps / notes per step keeps what fits */
+        auto t = juce::StringArray::fromTokens(x.getStringAttribute("steps"), " ", "");
+        t.removeEmptyStrings();
+        const int fs = t[0].getIntValue(), fn = t[1].getIntValue();
+        if (fs > 0 && fn > 0 && t.size() >= 4 + 2 * fs * fn) {
+            p.seq.length = (uint8_t)juce::jlimit(0, SEQ_STEPS, t[2].getIntValue());
+            for (int st = 0; st < juce::jmin(fs, SEQ_STEPS); st++)
+                for (int k = 0; k < juce::jmin(fn, SEQ_NOTES); k++) {
+                    const int at = 4 + 2 * (st * fn + k);
+                    p.seq.note[st][k] = (uint8_t)juce::jlimit(0, 255, t[at].getIntValue());
+                    p.seq.vel[st][k] = (uint8_t)juce::jlimit(0, 127, t[at + 1].getIntValue());
+                }
+        }
+        auto c = juce::StringArray::fromTokens(x.getStringAttribute("chordNotes"), " ", "");
+        c.removeEmptyStrings();
+        for (int k = 0; k < CHORD_N; k++)
+            p.chord[k] = (int8_t)(k < c.size() ? juce::jlimit(-1, 127, c[k].getIntValue()) : -1);
+    } else {
+        juce::MemoryBlock mb;
+        if (mb.fromBase64Encoding(x.getStringAttribute("seq")) && mb.getSize() == sizeof p.seq)
+            std::memcpy(&p.seq, mb.getData(), sizeof p.seq);
+        juce::MemoryBlock cb;
+        if (cb.fromBase64Encoding(x.getStringAttribute("chord")) && cb.getSize() == sizeof p.chord)
+            std::memcpy(p.chord, cb.getData(), sizeof p.chord);
+    }
     if (p.seq.length > SEQ_STEPS)
         p.seq.length = SEQ_STEPS;
     return true;
@@ -358,6 +396,7 @@ void Fake5Processor::prepareToPlay(double sampleRate, int)
         pending = cur;
     }
     pendingSet.store(true);
+    clearHeld();
     sentVoices = -1;
     lastGain = -1.0f;
 }
@@ -367,6 +406,8 @@ void Fake5Processor::clearHeld()
     for (bool &h : held)
         h = false;
     nHeld = 0;
+    for (int &c : mpeHeld)                      /* (a lost note-off must not switch MPE on later) */
+        c = 0;
 }
 
 void Fake5Processor::handleMidi(const juce::MidiMessage &m)
@@ -447,13 +488,20 @@ void Fake5Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
     /* a whole program (a program change, a project): its sequence and chord, then the parameters below */
     if (pendingSet.exchange(false)) {
         Program p;
+        bool got = false;
         {
-            juce::SpinLock::ScopedLockType lock(progLock);
-            p = pending;
+            juce::SpinLock::ScopedTryLockType lock(progLock);   /* (never wait for the message thread here) */
+            if (lock.isLocked()) {
+                p = pending;
+                got = true;
+            }
         }
-        engine.setProgram(p);
-        for (int i = 0; i < NPARAM; i++)
-            sent[i] = p.p[i];
+        if (got) {
+            engine.setProgram(p);
+            for (int i = 0; i < NPARAM; i++)
+                sent[i] = p.p[i];
+        } else
+            pendingSet.store(true);                              /* busy: the next block */
     }
     /* the parameters, when they change */
     for (int i = 0; i < NPARAM; i++) {
@@ -586,6 +634,8 @@ void Fake5Processor::getStateInformation(juce::MemoryBlock &destData)
 {
     auto state = apvts.copyState();
     state.setProperty("program", program, nullptr);
+    state.setProperty("programName", getProgramName(program), nullptr);   /* (found by name if the list changed) */
+    state.setProperty("stateVersion", 2, nullptr);
     state.setProperty("uiScale", (double)uiScale.load(), nullptr);
     state.setProperty("uiScaleSet", uiScaleSet.load(), nullptr);
     state.setProperty("mpe", mpeOn.load(), nullptr);
@@ -609,6 +659,17 @@ void Fake5Processor::setStateInformation(const void *data, int sizeInBytes)
     }
     auto state = juce::ValueTree::fromXml(*xml);
     program = juce::jlimit(0, juce::jmax(0, programCount() - 1), (int)state.getProperty("program", 0));
+    if (state.hasProperty("programName")) {   /* (stateVersion 2: a preset added or removed keeps the right one) */
+        const auto want = state.getProperty("programName").toString();
+        if (getProgramName(program) != want)
+            for (int i = 0; i < programCount(); i++)
+                if (getProgramName(i) == want) {
+                    program = i;
+                    break;
+                }
+    }
+    state.removeProperty("programName", nullptr);
+    state.removeProperty("stateVersion", nullptr);
     uiScale = (float)(double)state.getProperty("uiScale", 0.9);
     uiScaleSet = (bool)state.getProperty("uiScaleSet", false);
     mpeOn = (bool)state.getProperty("mpe", false);
