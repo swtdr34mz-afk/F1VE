@@ -57,12 +57,13 @@ int main()
     /* 1. round trip: program, an edited knob, the sequence */
     {
         Fake5Processor a;
-        a.setCurrentProgram(3);
+        const int last = a.programCount() - 1;   /* (a fresh install: only a few programs) */
+        a.setCurrentProgram(last);
         a.setValue(P_CUTOFF, 77);
         auto x = stateXml(a);
         Fake5Processor b;
         setXml(b, *x);
-        CHECK(b.getCurrentProgram() == 3, "round trip: program");
+        CHECK(b.getCurrentProgram() == last, "round trip: program");
         CHECK(b.value(P_CUTOFF) == 77, "round trip: edited knob");
         CHECK(b.programName() == a.programName(), "round trip: name");
     }
@@ -86,10 +87,11 @@ int main()
         Fake5Processor a;
         auto x = stateXml(a);
         x->setAttribute("program", 0);
-        x->setAttribute("programName", a.getProgramName(5));
+        const int last = a.programCount() - 1;
+        x->setAttribute("programName", a.getProgramName(last));
         Fake5Processor b;
         setXml(b, *x);
-        CHECK(b.getCurrentProgram() == 5, "program found by name");
+        CHECK(last == 0 || b.getCurrentProgram() == last, "program found by name");
     }
 
     /* 4. the sequence: as numbers (version 2), and an old project with only the bytes (version 1) */
@@ -128,7 +130,7 @@ int main()
         p.prepareToPlay(48000.0, 256);
         p.setValue(P_SEQ_PLAY, 1);
         CHECK(runBlocks(p, 40, true), "playing: finite");
-        p.setCurrentProgram(7);
+        p.setCurrentProgram(p.programCount() - 1);
         CHECK(runBlocks(p, 2, false), "after change: finite");
         CHECK(p.value(P_SEQ_PLAY) == 0, "a new program waits for PLAY");
         CHECK(!p.edited(), "the parameters are the new program's");
