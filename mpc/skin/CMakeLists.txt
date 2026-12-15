@@ -29,6 +29,8 @@ juce_add_binary_data(Fake5SkinData SOURCES
     ${R}/fonts/FiraSans-ExtraBold.ttf
     ${R}/fonts/AnonymousPro-Bold.ttf
     ${R}/res/swtdr34mz-tag.png
+    ${R}/res/knob-take5.png
+    ${R}/res/cutoff-take5.png
     ${R}/swtd-hw/synths/sequential-take-5.json)
 target_sources(fake5_skin_render PRIVATE render_skin.cpp ${R}/src/ui/Look.cpp ${R}/swtd-remote/SwtdRemote.cpp ${R}/swtd-hw/SwtdHw.cpp ${R}/src/PluginProcessor.cpp
     ${R}/src/PluginEditor.cpp ${R}/dsp/Engine.cpp ${R}/dsp/Params.cpp ${R}/dsp/Presets.cpp ${R}/dsp/SyxImport.cpp)
