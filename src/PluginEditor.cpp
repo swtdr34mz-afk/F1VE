@@ -1972,7 +1972,7 @@ Fake5Editor::Fake5Editor(Fake5Processor &p) : AudioProcessorEditor(&p), proc(p),
     setSize((int)std::lround(W * s), (int)std::lround(H * s));
     help.withManual(kManual, "F1VE");
     addAndMakeVisible(help);
-    help.place(0.835f, 0.962f, 0.016f);
+    help.place(0.8415f, 0.962f, 0.016f);   /* ? + Ko-fi centred between HW LINK and the name */
     swtd::fitToScreen(*this);   /* never larger than the screen it opens on */
     hwButton = proc.hw.makeButton("HW LINK");
     addAndMakeVisible(*hwButton);
@@ -2004,7 +2004,7 @@ void Fake5Editor::resized()
 {
     if (welcomeCard != nullptr)
         welcomeCard->setBounds(getLocalBounds());
-    help.place(0.835f, 0.962f, 0.016f);
+    help.place(0.8415f, 0.962f, 0.016f);   /* ? + Ko-fi centred between HW LINK and the name */
     placeHw();
     float s = (float)getWidth() / (float)Fake5Panel::W;
     zoom.resized();                          /* (the panel\'s scale, or the zoomed section\'s) */
