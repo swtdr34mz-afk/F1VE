@@ -10,6 +10,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- MPC: the pages now show the panel's cyan LEDs, as on the VST3.
 
 ## 1.10.22
 - Fix: a fast swipe on the phone remote could crash the DAW; a wrong key from one device no longer locks out your phone. <!-- no-announce -->

@@ -427,19 +427,19 @@ std::vector<Screen> screens()
 }
 
 /* ----------------------------------------------------------------------------- drawing --- */
-/* an LED as the VST's (Look.cpp's drawLed), its glow kept within maxR of its centre: a picture of its own cuts
+/* an LED as the VST's (Look.cpp's drawLed, cyan), its glow kept within maxR of its centre: a picture of its own cuts
  * nothing off */
 void drawLedFit(Graphics &g, Point<float> c, float s, float level, float maxR)
 {
     const float rr = s * 0.5f, gr = jmin(s * 2.4f, maxR);
     if (level > 0.02f && gr > rr) {
-        g.setGradientFill(ColourGradient(Colour(0xffff3a1a).withAlpha(0.62f * level), c.x, c.y, Colours::transparentBlack, c.x + gr, c.y, true));
+        g.setGradientFill(ColourGradient(Colour(0xff2fe3ff).withAlpha(0.62f * level), c.x, c.y, Colours::transparentBlack, c.x + gr, c.y, true));
         g.fillEllipse(Rectangle<float>(gr * 2.0f, gr * 2.0f).withCentre(c));
     }
     g.setColour(Colours::black.withAlpha(0.75f));
     g.fillEllipse(Rectangle<float>(rr * 2.5f, rr * 2.5f).withCentre(c.translated(0.2f, 0.5f)));
-    ColourGradient cg(Colour(0xff5a1712).interpolatedWith(Colour(0xffffd0a8), level), c.x - rr * 0.3f, c.y - rr * 0.35f,
-                      Colour(0xff250806).interpolatedWith(Colour(0xffe8200c), level), c.x + rr, c.y + rr, true);
+    ColourGradient cg(Colour(0xff12333b).interpolatedWith(Colour(0xffe2fdff), level), c.x - rr * 0.3f, c.y - rr * 0.35f,
+                      Colour(0xff061317).interpolatedWith(Colour(0xff14b8d8), level), c.x + rr, c.y + rr, true);
     g.setGradientFill(cg);
     g.fillEllipse(Rectangle<float>(rr * 2.0f, rr * 2.0f).withCentre(c));
     g.setColour(Colours::white.withAlpha(0.35f + 0.3f * level));
