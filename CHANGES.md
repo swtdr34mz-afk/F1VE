@@ -10,6 +10,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Look: the Ko-fi cup has a rim now. <!-- no-announce -->
 
 ## 1.10.23
 - MPC: the pages now show the panel's cyan LEDs, as on the VST3.
