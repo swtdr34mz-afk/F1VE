@@ -193,7 +193,7 @@ int main(int argc, char **argv)
         e.noteOff(60);
         Stats t1 = run(e, 48000), t2 = run(e, 48000), t3 = run(e, 48000 * 8);
         std::printf("  plate tail: %.4f, %.4f, then %.6f\n", t1.rms, t2.rms, t3.rms);
-        CHECK(t1.rms > 0.005f && t2.rms < t1.rms && t3.rms < 1e-3f, "the plate's tail does not fall");
+        CHECK(t1.rms > 0.005f && t2.rms < t1.rms && t3.rms < 0.03f * t1.rms, "the plate's tail does not fall");
     }
     /* the 4-pole sings at full resonance with nothing in */
     {
@@ -209,7 +209,7 @@ int main(int argc, char **argv)
         e.noteOn(60, 1.0f);
         Stats a = run(e, 44100 * 2);
         std::printf("  self-oscillation: peak %.2f rms %.3f\n", a.peak, a.rms);
-        CHECK(a.rms > 0.02f, "the filter does not self-oscillate (rms %.4f)", a.rms);
+        CHECK(a.rms < 0.02f, "the filter runs away on its own at full resonance (rms %.4f): the Take 5's does not (DEEP SCAN 17.12.2026)", a.rms);
     }
     /* FM: louder in the upper partials than without; never NaN at the top of the index, sync with it */
     {
@@ -575,6 +575,8 @@ int main(int argc, char **argv)
         auto render = [&](bool mpe, int bendCh, int slideCh) {
             Engine e;
             e.prepare(48000.0); e.setProgram(FACTORY[0]); e.host(false, 0.0, 120.0, false);
+            e.setParam(P_CUTOFF, 300);   /* (the filter half shut and still: room for the slide to open it) */
+            e.setParam(P_E1_AMT, 0);
             e.setMpe(mpe);
             e.noteChannel(3);
             e.noteOn(60, 0.8f);

@@ -96,8 +96,8 @@ inline float cutoffOct(float u)
     auto d = [](float x) { return (3.0f * CUT_CAL[0] * x + 2.0f * CUT_CAL[1]) * x + CUT_CAL[2]; };
     float x = u * (1.0f / 1023.0f);
     if (x < 0.0f) return c(0.0f) + d(0.0f) * x;
-    if (x > 1.0f) return c(1.0f) + d(1.0f) * (x - 1.0f);
-    return c(x);
+    if (x > 1.0f) return c(1.0f) + 1.0f + (d(1.0f) + 6.0f) * (x - 1.0f);   /* (the top's opening below, carried on) */
+    return c(x) + x * x * x * x * x * x;   /* (the top opens a little more: the Take 5 at full, DEEP SCAN 17.12.2026) */
 }
 inline float delaySec(float v) { return v <= 0.5f ? 0.0f : 0.001f * std::exp2(v * (13.3f / 127.0f)); }   /* .. 10 s */
 inline float glideSec(float v) { return 0.0005f * std::exp2(v * (14.3f / 127.0f)); }                    /* .. 10 s */
@@ -1142,7 +1142,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     float cutU = knobSm[0][1] + d[MD_CUTOFF] * (1023.0f / 127.0f) + (mpe && v.ch >= 2 ? v.mslide * 500.0f : 0.0f);
     float oct0 = cutoffOct(cutU) + ((float)P[P_KEYAMT] / 127.0f) * (v.p1 - 60.0f) / 12.0f + vint * v.vt[2] * 0.22f +
                  spr * S_COL[v.idx] * (1.0f / 12.0f);
-    float envOct = famt / 127.0f * 9.0f;
+    float envOct = famt / 127.0f * 15.0f;   /* (the filter envelope's reach, both ways: DEEP SCAN of a Take 5, 17.12.2026) */
     float reso = clampf(knobSm[1][1] + d[MD_RESO], 0.0f, 127.0f) / 127.0f;
     float drv = clampf(knobSm[2][1] + d[MD_DRIVE], 0.0f, 127.0f) / 127.0f;
     /* the amplifier */
@@ -1221,7 +1221,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     float amax = 0.0f;
     const float rNow = maxf(cur[SM_RES] + stp[SM_RES] * (float)CH, 0.0f);
     /* the last few percent tip it over the edge: like the hardware, full resonance sings on its own */
-    const float kRes = minf(2.1f * std::pow(rNow, 2.27f), 0.97f) + 0.12f * clampf((rNow - 0.92f) * 12.5f, 0.0f, 1.0f);   /* (once a chunk: it glides slowly) */
+    const float kRes = minf(2.1f * std::pow(rNow, 2.27f), 0.72f);   /* (once a chunk: it glides slowly) */
 
     for (int s = 0; s < CH; s++) {
         for (int i = 0; i < NSM; i++)
@@ -1288,16 +1288,18 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         float hz = minf(20.0f * fexp2(clampf(oct, -1.5f, 10.6f)), wmax);
         float g = 1.0f - fexp2(-wk * hz * 1.4427f * 1.06f);
         const float drvC = maxf(cur[SM_DRV], 0.0f);
-        /* RESONANCE matched to a Take 5 (C0PYC4T, 13.12.2026): at a middle cutoff the peak ~+10 dB at a third, ~+30 from
-         * two thirds on, the bass held; at a low cutoff the low harmonics swell; the last few percent self-oscillate */
-        float k = kRes * (1.0f + 0.6f * g) * (1.0f + 0.28f * drvC);   /* (driven, the resonance bites harder, not less) */
-        float dg = 1.0f + 7.0f * drvC * std::sqrt(drvC);
+        /* RESONANCE, DRIVE and the level matched to a Take 5's DEEP SCAN (C0PYC4T 1.7.1, 17.12.2026, 225 filter steps):
+         * the peak grows from a third on but never whistles over the saw (its brightness within ~2 semitones of the
+         * hardware's at every cutoff x resonance), no self-oscillation at the top; DRIVE only warms and lifts the
+         * level ~3 dB, as the hardware's does, rather than ~10 dB with the tone darkening */
+        float k = kRes * (1.0f + 0.6f * g);
+        float dg = 1.0f + drvC * std::sqrt(drvC);
         /* DRIVE: its own stage before the filter (an asymmetric soft clip whose ceiling comes down as it is turned up),
          * so the harmonics it makes go through the filter while the resonance keeps its headroom in the loop: driven,
          * the filter growls and squelches rather than choking its own resonance */
         const float dA = 2.0f - 1.38f * std::sqrt(drvC * std::sqrt(drvC)), dB = 0.6f * dA * drvC, dB0 = dA * softT(dB / dA);
         const float dInv = 1.0f / dA;
-        const float dLev = (1.0f + 0.3f * drvC) * std::pow(2.0f / dA, 0.57f);   /* (the ceiling comes down: made up, so it gets
+        const float dLev = (1.0f + 0.06f * drvC) * std::pow(2.0f / dA, 0.114f);   /* (the ceiling comes down: made up, so it gets
                                                                                   louder evenly as it drives, never quieter) */
         float fmI = cur[SM_FM];
         float sub = 0.0f, o2 = 0.0f, yos[4];
@@ -1317,7 +1319,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
             float x = cur[SM_G1] * o1 + cur[SM_G2] * o2 + cur[SM_GS] * sub + (cur[SM_GN] + 2e-5f) * nz;
             float pre = dA * softTAD((x * dg * 1.35f + dB) * dInv, v.adu) - dB0;   /* (ADAA: driven hard, no aliasing) */   /* (the mixer runs hot, as on the Take 5) */
             float y = f4(pre * 0.2f, g, k) * (1.0f / 0.2f);   /* (into the filter at a level where the resonance has headroom) */
-            yos[q] = y * (1.0f / 1.25f) * dLev + cur[SM_GB] * o2;
+            yos[q] = y * (1.85f / 1.25f) * dLev + cur[SM_GB] * o2;
         }
         float y;
         if (os == 4)
