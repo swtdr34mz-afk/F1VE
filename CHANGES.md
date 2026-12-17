@@ -1,6 +1,7 @@
 # F1VE (until 1.6 FAKE5) – changes
 
-The newest first. Pull requests put their notes under "## Unreleased"- Resonance with the cutoff low down matched to a second Take 5 DEEP SCAN: it lifts the bass like the hardware instead of a louder, buzzy peak
+The newest first. Pull requests put their notes under "## Unreleased"- Level matched to a third, clean Take 5 DEEP SCAN: DRIVE and RESONANCE lift the level as on the hardware, and the amp SUSTAIN falls off as gently
+- Resonance with the cutoff low down matched to a second Take 5 DEEP SCAN: it lifts the bass like the hardware instead of a louder, buzzy peak
 , each point on one line (the notes go into the
 Discord post as they are; `[minor]` / `[major]` on a line for a bigger version step, `<!-- no-announce -->` for no
 post), and leave VERSION alone. After the merge into main the release is made by itself (auto-release.yml): it
