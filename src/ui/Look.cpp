@@ -967,7 +967,7 @@ void drawTag(juce::Graphics &g, juce::Rectangle<float> r, juce::Colour c)
 void drawLogo(juce::Graphics &g, juce::Rectangle<float> r, juce::Colour c)
 {
     using namespace juce;
-    /* "F1VE": F and VE in the panel's colour, the 1 in the accent; heavy, leaning a little forward */
+    /* "F1VE": heavy, leaning a little forward */
     auto f = font(Face::logo, 100.0f);
     auto glyphs = [&](const String &t) {
         GlyphArrangement ga;
@@ -991,10 +991,19 @@ void drawLogo(juce::Graphics &g, juce::Rectangle<float> r, juce::Colour c)
                      .translated(r.getCentreX() - w * 0.5f + h * 0.06f, r.getCentreY() - h * 0.5f);
     for (auto *p : {&a, &one, &ve})
         p->applyTransform(place);
-    g.setColour(c);
-    g.fillPath(a);
-    g.fillPath(ve);
-    g.setColour(col::orange);
+    /* F, V and E as outlines, as if cut into the lip; the 1 lit from inside, with a soft glow around it */
+    Path txt = a;
+    txt.addPath(ve);
+    g.setColour(c.withAlpha(0.85f));
+    g.strokePath(txt, PathStrokeType(1.6f, PathStrokeType::mitered));
+    const float rad = one.getBounds().getHeight() * 0.35f;
+    for (int i = 6; i >= 1; --i) {
+        Path s;
+        PathStrokeType(rad * (float)i / 6.0f, PathStrokeType::curved, PathStrokeType::rounded).createStrokedPath(s, one);
+        g.setColour(col::orange.withAlpha(0.05f));
+        g.fillPath(s);
+    }
+    g.setColour(col::orange.brighter(0.5f));
     g.fillPath(one);
 }
 
