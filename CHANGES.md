@@ -7,6 +7,11 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Filter, drive and level matched to a DEEP SCAN of a real Take 5 (732 measurements, 240 random patches):
+- RESONANCE no longer whistles over the oscillators at high settings and no longer runs away on its own; its brightness now stays within ~2 semitones of the hardware at every cutoff and resonance.
+- DRIVE now warms the sound and lifts it ~3 dB like the hardware, instead of ~10 dB with the tone going dull.
+- The filter envelope reaches as far as the hardware's, both ways: a negative amount now really closes the filter.
+- The output is ~4.5 dB louder, at the hardware's level, and the cutoff opens a little further at the top.
 
 ## 1.10.25
 - New: a small Ko-fi button beside the ? (and "Support me on Ko-fi" in its menu). <!-- no-announce -->
