@@ -1,6 +1,7 @@
 # F1VE (until 1.6 FAKE5) – changes
 
-The newest first. Pull requests put their notes under "## Unreleased", each point on one line (the notes go into the
+The newest first. Pull requests put their notes under "## Unreleased"- Resonance with the cutoff low down matched to a second Take 5 DEEP SCAN: it lifts the bass like the hardware instead of a louder, buzzy peak
+, each point on one line (the notes go into the
 Discord post as they are; `[minor]` / `[major]` on a line for a bigger version step, `<!-- no-announce -->` for no
 post), and leave VERSION alone. After the merge into main the release is made by itself (auto-release.yml): it
 raises the version, renames "## Unreleased" to it, builds the downloads into the release, and the website and the

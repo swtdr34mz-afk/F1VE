@@ -1292,7 +1292,9 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
          * the peak grows from a third on but never whistles over the saw (its brightness within ~2 semitones of the
          * hardware's at every cutoff x resonance), no self-oscillation at the top; DRIVE only warms and lifts the
          * level ~3 dB, as the hardware's does, rather than ~10 dB with the tone darkening */
-        float k = kRes * (1.0f + 0.6f * g);
+        /* (low down the Take 5's resonance fades: at CUTOFF 25 % on a C2 its peak only lifts the fundamental ~10 dB, no
+           buzzing overtones - second DEEP SCAN, 17.12.2026) */
+        float k = kRes * (1.0f + 0.6f * g) * (hz / (hz + 150.0f));
         float dg = 1.0f + drvC * std::sqrt(drvC);
         /* DRIVE: its own stage before the filter (an asymmetric soft clip whose ceiling comes down as it is turned up),
          * so the harmonics it makes go through the filter while the resonance keeps its headroom in the loop: driven,
