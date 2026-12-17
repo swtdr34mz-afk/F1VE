@@ -1,6 +1,7 @@
 # F1VE (until 1.6 FAKE5) – changes
 
-The newest first. Pull requests put their notes under "## Unreleased"- Level matched to a third, clean Take 5 DEEP SCAN: DRIVE and RESONANCE lift the level as on the hardware, and the amp SUSTAIN falls off as gently
+The newest first. Pull requests put their notes under "## Unreleased"- New F1VE logo on the panel: outlined letters with a lit 1
+- Level matched to a third, clean Take 5 DEEP SCAN: DRIVE and RESONANCE lift the level as on the hardware, and the amp SUSTAIN falls off as gently
 - Resonance with the cutoff low down matched to a second Take 5 DEEP SCAN: it lifts the bass like the hardware instead of a louder, buzzy peak
 , each point on one line (the notes go into the
 Discord post as they are; `[minor]` / `[major]` on a line for a bigger version step, `<!-- no-announce -->` for no
