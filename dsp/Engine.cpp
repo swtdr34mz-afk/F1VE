@@ -1317,9 +1317,9 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
             }
             sub = v.subR.out(v.flip);
             float x = cur[SM_G1] * o1 + cur[SM_G2] * o2 + cur[SM_GS] * sub + (cur[SM_GN] + 2e-5f) * nz;
-            float pre = dA * softTAD((x * dg * 1.35f + dB) * dInv, v.adu) - dB0;   /* (ADAA: driven hard, no aliasing) */   /* (the mixer runs hot, as on the Take 5) */
+            float pre = dA * softTAD((x * dg * 0.7f + dB) * dInv, v.adu) - dB0;   /* (the mixer a little cooler: the brightness the DEEP SCAN heard, 17.12.2026) */   /* (ADAA: driven hard, no aliasing) */   /* (the mixer runs hot, as on the Take 5) */
             float y = f4(pre * 0.2f, g, k) * (1.0f / 0.2f);   /* (into the filter at a level where the resonance has headroom) */
-            yos[q] = y * (1.85f / 1.25f) * dLev + cur[SM_GB] * o2;
+            yos[q] = y * (3.5f / 1.25f) * dLev + cur[SM_GB] * o2;
         }
         float y;
         if (os == 4)

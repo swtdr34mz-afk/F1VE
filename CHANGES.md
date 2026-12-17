@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- A little brighter and more open, closer to the real Take 5's DEEP SCAN: the mixer drives the filter a touch less hard (same level).
 
 ## 1.10.26
 - Filter, drive and level matched to a DEEP SCAN of a real Take 5 (732 measurements, 240 random patches):
