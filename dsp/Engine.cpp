@@ -1021,6 +1021,8 @@ void Engine::envChunk(Env &e, int ei, const Voice &v, float *tgt, float *k, int 
     const int base = ei == 0 ? P_E1_DEL : P_E2_DEL;
     const int16_t *Q = P + base;
     float sus = (float)Q[3] / 127.0f;
+    if (ei == 1)                                 /* (the amp's SUSTAIN: halfway is only ~4 dB down on the Take 5) */
+        sus = std::pow(sus, 0.6f);
     if (e.st == ES_ATT && e.v >= 1.0f)
         e.st = ES_DEC;
     int rp = P[P_ENV_REPEAT];
@@ -1303,6 +1305,10 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         const float dInv = 1.0f / dA;
         const float dLev = (1.0f + 0.06f * drvC) * std::pow(2.0f / dA, 0.114f);   /* (the ceiling comes down: made up, so it gets
                                                                                   louder evenly as it drives, never quieter) */
+        /* level matched to a third Take 5 DEEP SCAN (C0PYC4T 1.7.3, 17.12.2026, clean input): any DRIVE lifts it ~3-4 dB
+           (a little less fully up), any RESONANCE ~1 dB */
+        const float xLev = std::pow(10.0f, (4.0f * (1.0f - std::exp(-drvC / 0.06f)) - 1.5f * drvC
+                                            + 1.2f * (1.0f - std::exp(-rNow / 0.1f))) / 20.0f);
         float fmI = cur[SM_FM];
         float sub = 0.0f, o2 = 0.0f, yos[4];
         for (int q = 0; q < os; q++) {
@@ -1319,9 +1325,9 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
             }
             sub = v.subR.out(v.flip);
             float x = cur[SM_G1] * o1 + cur[SM_G2] * o2 + cur[SM_GS] * sub + (cur[SM_GN] + 2e-5f) * nz;
-            float pre = dA * softTAD((x * dg * 1.35f + dB) * dInv, v.adu) - dB0;   /* (ADAA: driven hard, no aliasing) */   /* (the mixer runs hot, as on the Take 5) */
+            float pre = dA * softTAD((x * dg * 0.7f + dB) * dInv, v.adu) - dB0;   /* (the mixer a little cooler: the brightness the DEEP SCAN heard, 17.12.2026) */   /* (ADAA: driven hard, no aliasing) */   /* (the mixer runs hot, as on the Take 5) */
             float y = f4(pre * 0.2f, g, k) * (1.0f / 0.2f);   /* (into the filter at a level where the resonance has headroom) */
-            yos[q] = y * (1.85f / 1.25f) * dLev + cur[SM_GB] * o2;
+            yos[q] = y * (3.5f / 1.25f) * dLev * xLev + cur[SM_GB] * o2;
         }
         float y;
         if (os == 4)
