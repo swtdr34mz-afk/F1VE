@@ -89,6 +89,7 @@ public:
     {
     }
     bool stepped = false;                        /* an encoder bound to a parameter: each detent one step */
+    bool listWheel = false;                      /* (SELECT: the wheel moves through a list, up = up the list) */
 
     void paint(juce::Graphics &g) override
     {
@@ -213,6 +214,8 @@ public:
         int d = swtd::wheelSteps(this, w);
         if (d == 0)
             return;
+        if (listWheel)
+            d = -d;
         if (!target || stepped) {
             turn(d);
             return;
@@ -1375,7 +1378,7 @@ void Panel::build()
         auto *o = add<Oled>(*this);
         o->setBounds(Rectangle<float>(666, 70, 200, 118).toNearestInt());
         oledView = o;
-        encoder(712, 238, [this](int d) { selectTurn(d); });
+        encoder(712, 238, [this](int d) { selectTurn(d); })->listWheel = true;
         encoder(822, 238, [this](int d) { valueTurn(d); });
         button(912, 96, [this] { proc.setCompare(!proc.compare); }, [this] { return proc.compare; });
         button(912, 168,

@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Fix: the mouse wheel on SELECT moves through the menus the way they read - up goes up the list
 
 ## 2.3
 - The Take 5's newer OS features: violet noise (NOISE COLOUR in the program menu, Pink / Violet for new sounds: the NOISE knob goes pink to violet; saved sounds keep pink / white), ten new arp modes (PinkyUp, PinkyDown, ThumbUp, ThumbDown, Spiral, Leapfrog, Shuffle, ShuffleOnce, RandWalk, Chord) and WHIPLASH (every arp cycle the same length, however many keys are held)
