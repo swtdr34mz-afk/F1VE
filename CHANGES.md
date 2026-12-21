@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.6
 - Noise matched to a Take 5 recording (OS 2.2): darker as on the hardware, violet now as bright as the real one (not harsher), pink, white and violet at their measured levels
 
 ## 2.5
