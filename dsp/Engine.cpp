@@ -1293,6 +1293,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
                        cur[SM_ACUT0] != 0 || cur[SM_AFQ0] != 0 || cur[SM_ASH0] != 0;
     const float steal = 1.0f / (0.0045f * sr);
     const bool pink = P[P_NOISE] < 0, violet = !pink && P[P_NOISE_COLOR] == NC_PINK_VIOLET;
+    const float nzK = 1.0f - std::exp(-2.0f * PI * 2200.0f / sr);   /* (the noise source's fall above ~2 kHz) */
     /* a filter step: the Prophet-5 Rev 4's 4-pole (four OTA stages, the resonance from the last averaged over two
      * samples; each stage's transconductor saturates as the chip's: the resonance rounds off, the stages slew when
      * driven hard) */
@@ -1357,11 +1358,14 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
             v.pink[0] = 0.99765f * v.pink[0] + wn * 0.0990460f;
             v.pink[1] = 0.96300f * v.pink[1] + wn * 0.2965164f;
             v.pink[2] = 0.57000f * v.pink[2] + wn * 1.0526913f;
-            nz = (v.pink[0] + v.pink[1] + v.pink[2] + wn * 0.1848f) * 0.21f;
-        } else if (violet) {                     /* violet (OS 2.2): white differentiated, +6 dB an octave */
-            nz = (wn - v.lastW) * 0.62f;
+            nz = (v.pink[0] + v.pink[1] + v.pink[2] + wn * 0.1848f) * 0.19f;
+        } else if (violet) {                     /* violet (OS 2.2): white with its highs lifted, as measured */
+            nz = (wn + 1.4f * (wn - v.lastW)) * 0.90f;   /* (measured on a Take 5, OS 2.2: against white +7 dB at 9 kHz, +1 dB louder; pink +2 dB) */
         }
         v.lastW = wn;
+        /* the Take 5's noise is dark: its source falls away above ~2 kHz (measured, OS 2.2), made up in level */
+        v.nzLp += (nz - v.nzLp) * nzK;
+        nz = v.nzLp * 1.95f;
         v.lastN = nz;
         /* the audio-rate modulation (from the sample before: OSC 2, NOISE, FILTER OUT) */
         float aSrc[3] = {v.lastO2, nz, v.lastY};

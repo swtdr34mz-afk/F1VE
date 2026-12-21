@@ -140,7 +140,7 @@ private:
         int idx = 0;
         float hb[64] = {};                       /* VOICE SPREAD's delay on the far side */
         uint32_t hw = 0;
-        float pink[3] = {}, lastY = 0.0f, lastO2 = 0.0f, lastN = 0.0f, lastW = 0.0f;
+        float pink[3] = {}, lastY = 0.0f, lastO2 = 0.0f, lastN = 0.0f, lastW = 0.0f, nzLp = 0.0f;
         float au[3][3] = {};                     /* audio-rate amounts: [osc 2, noise, filter out][cutoff, osc 1 fine, osc 1 shape] */
     };
 

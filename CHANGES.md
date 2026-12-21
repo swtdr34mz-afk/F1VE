@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Noise matched to a Take 5 recording (OS 2.2): darker as on the hardware, violet now as bright as the real one (not harsher), pink, white and violet at their measured levels
 
 ## 2.5
 - The OSC SHAPE knobs show the wave by name (SINE, SAW, SQUARE, PULSE, and the mix in between, e.g. SAW > SQUARE 40%) instead of a number. <!-- no-announce -->
