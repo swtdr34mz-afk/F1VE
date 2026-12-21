@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- [minor] New heart: the voice of PROBLEM 10 (Prophet-5 style) - the mixer runs hot into the filter, the resonance is juicier and sings at the top, and a fresh program is already a little alive (VINTAGE and VOICE SPREAD up a bit)
 
 ## 2.5
 - The OSC SHAPE knobs show the wave by name (SINE, SAW, SQUARE, PULSE, and the mix in between, e.g. SAW > SQUARE 40%) instead of a number. <!-- no-announce -->

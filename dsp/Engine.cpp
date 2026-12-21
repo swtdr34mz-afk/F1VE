@@ -1301,7 +1301,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         v.ffb = v.f[3];
         /* the feedback's bass loss made up at the input, as a Take 5 does (measured: the bass stays at any resonance);
          * the filter is driven low enough (see f4's caller) that this boost doesn't choke the resonance */
-        float u = sat(x * (1.0f + 4.0f * k) - 4.0f * k * fb + 0.06f) - 0.0597f;   /* (a little offset: the chip's even harmonics) */
+        float u = sat(x * (1.0f + 4.0f * k * 0.95f) - 4.0f * k * fb + 0.06f) - 0.0597f;   /* (PROBLEM 10's REV 1/2 heart: the bass nearly kept) */   /* (a little offset: the chip's even harmonics) */
         v.f[0] += g * ota(u - v.f[0]);
         v.f[1] += g * ota(v.f[0] - v.f[1]);
         v.f[2] += g * ota(v.f[1] - v.f[2]);
@@ -1312,7 +1312,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     float amax = 0.0f;
     const float rNow = maxf(cur[SM_RES] + stp[SM_RES] * (float)CH, 0.0f);
     /* the last few percent tip it over the edge: like the hardware, full resonance sings on its own */
-    const float kRes = minf(2.1f * std::pow(rNow, 2.27f), 0.72f);   /* (once a chunk: it glides slowly) */
+    const float kRes = 1.13f * rNow * (0.6f + 0.4f * rNow);   /* (PROBLEM 10's: juicy early, sings at the top) */   /* (once a chunk: it glides slowly) */
 
     for (int s = 0; s < CH; s++) {
         for (int i = 0; i < NSM; i++)
@@ -1388,14 +1388,14 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
          * level ~3 dB, as the hardware's does, rather than ~10 dB with the tone darkening */
         /* (low down the Take 5's resonance fades: at CUTOFF 25 % on a C2 its peak only lifts the fundamental ~10 dB, no
            buzzing overtones - second DEEP SCAN, 17.12.2026) */
-        float k = kRes * (1.0f + 0.6f * g) * (hz / (hz + 150.0f));
+        float k = kRes * (1.0f + 0.5f * g);
         float dg = 1.0f + drvC * std::sqrt(drvC);
         /* DRIVE: its own stage before the filter (an asymmetric soft clip whose ceiling comes down as it is turned up),
          * so the harmonics it makes go through the filter while the resonance keeps its headroom in the loop: driven,
          * the filter growls and squelches rather than choking its own resonance */
-        const float dA = 2.0f - 1.38f * std::sqrt(drvC * std::sqrt(drvC)), dB = 0.6f * dA * drvC, dB0 = dA * softT(dB / dA);
+        const float dA = 1.0f - 0.38f * std::sqrt(drvC * std::sqrt(drvC)), dB = 0.6f * dA * drvC, dB0 = dA * softT(dB / dA);
         const float dInv = 1.0f / dA;
-        const float dLev = (1.0f + 0.06f * drvC) * std::pow(2.0f / dA, 0.114f);   /* (the ceiling comes down: made up, so it gets
+        const float dLev = (1.0f + 0.06f * drvC) * std::pow(1.0f / dA, 0.114f);   /* (the ceiling comes down: made up, so it gets
                                                                                   louder evenly as it drives, never quieter) */
         /* level matched to a third Take 5 DEEP SCAN (C0PYC4T 1.7.3, 17.12.2026, clean input): any DRIVE lifts it ~3-4 dB
            (a little less fully up), any RESONANCE ~1 dB */
@@ -1417,9 +1417,9 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
             }
             sub = v.subR.out(v.flip);
             float x = cur[SM_G1] * o1 + cur[SM_G2] * o2 + cur[SM_GS] * sub + (cur[SM_GN] + 2e-5f) * nz;
-            float pre = dA * softTAD((x * dg * 0.7f + dB) * dInv, v.adu) - dB0;   /* (the mixer a little cooler: the brightness the DEEP SCAN heard, 17.12.2026) */   /* (ADAA: driven hard, no aliasing) */   /* (the mixer runs hot, as on the Take 5) */
+            float pre = dA * softTAD((x * dg * 0.88f + dB) * dInv, v.adu) - dB0;   /* (PROBLEM 10's mixer: hot into the filter, as a Prophet-5) */   /* (the mixer a little cooler: the brightness the DEEP SCAN heard, 17.12.2026) */   /* (ADAA: driven hard, no aliasing) */   /* (the mixer runs hot, as on the Take 5) */
             float y = f4(pre * 0.2f, g, k) * (1.0f / 0.2f);   /* (into the filter at a level where the resonance has headroom) */
-            yos[q] = y * (3.5f / 1.25f) * dLev * xLev + cur[SM_GB] * o2;
+            yos[q] = y * (3.5f / 1.25f * 0.9f) * dLev * xLev + cur[SM_GB] * o2;
         }
         float y;
         if (os == 4)

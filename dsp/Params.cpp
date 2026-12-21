@@ -192,7 +192,7 @@ const ParamDef PARAMS[NPARAM] = {
     N("rev_predelay", "Reverb Pre-Delay", 0, 127, 20),
     N("rev_decay", "Reverb Decay", 0, 127, 70),
     S("rev_tone", "Reverb Tone", -64, 63, 0),
-    N("vintage", "Vintage", 0, 127, 0),
+    N("vintage", "Vintage", 0, 127, 22),   /* (a fresh one already a little alive, as PROBLEM 10) */
     N("overdrive", "Overdrive", 0, 127, 0),
     B("glide", "Glide", 0),
     N("glide_rate", "Glide Rate", 0, 127, 40),
@@ -218,7 +218,7 @@ const ParamDef PARAMS[NPARAM] = {
     B("split1", "Low Split -1 Oct", 0),
     B("split2", "Low Split -2 Oct", 0),
     {"split_point", "Low Split Point", 0, 127, 60, K_NOTE, nullptr},
-    N("spread", "Voice Spread", 0, 127, 0),
+    N("spread", "Voice Spread", 0, 127, 30),
     C("noise_color", "Noise Colour", NNOISECOLOR, NC_PINK_VIOLET, NOISECOLOR),   /* (new programs: violet; older ones keep white) */
     B("arp_whiplash", "Arp Whiplash", 0),
     C("tuning", "Tuning", NTUNING, 0, TUNING_NAME),
