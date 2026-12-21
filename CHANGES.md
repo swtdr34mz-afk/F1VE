@@ -7,7 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-- [minor] INIT now plays like a Take 5's INIT, matched note by note to a recording: the release is short (it rang on for over a second)
+
+## 2.7
+- INIT now plays like a Take 5's INIT, matched note by note to a recording: the release is short (it rang on for over a second)
 - The very top of the sound rolls off as on the hardware: no more sharp, piercing highs with the filter open
 - The bass weighs what it does on the hardware (an extra lift below 120 Hz is gone)
 - Pink noise re-measured with the new top
