@@ -233,9 +233,27 @@ const char *fxKnobName(int t, int k)
     return FXKNOB_NAME[t][k];
 }
 
+/* a knob that morphs through waves (names at even steps): the name at a step, "A > B 40%" between two */
+static void morphText(const char *const *w, int nw, float x, char *out, int n)
+{
+    x = x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x;
+    float k = x * (float)(nw - 1);
+    int a = (int)k;
+    if (a > nw - 2) a = nw - 2;
+    int pct = (int)std::lround((k - (float)a) * 100.0f);
+    if (pct <= 0) std::snprintf(out, (size_t)n, "%s", w[a]);
+    else if (pct >= 100) std::snprintf(out, (size_t)n, "%s", w[a + 1]);
+    else std::snprintf(out, (size_t)n, "%s > %s %d%%", w[a], w[a + 1], pct);
+}
+
 void paramText(int p, int v, char *out, int n, bool synced, int fxType)
 {
     const ParamDef &d = PARAMS[p];
+    if (p == P_O1_SHAPE || p == P_O2_SHAPE) {   /* SHAPE: SINE, SAW at a third, SQUARE at two thirds, a narrow PULSE at the top */
+        static const char *const W[4] = {"SINE", "SAW", "SQUARE", "PULSE"};
+        morphText(W, 4, (float)v / (float)d.hi, out, n);
+        return;
+    }
     switch (d.kind) {
     case K_SIGNED:
         if (p == P_NOISE)
