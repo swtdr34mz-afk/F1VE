@@ -166,9 +166,15 @@ void Engine::prepare(double sampleRate)
     fx.prepare(sr);
     plate.prepare(sr);
     dcK = 1.0f - 2.0f * PI * 8.0f / sr;
-    warmK = 1.0f - std::exp(-2.0f * PI * 120.0f / sr);
+    {   /* the output's top: two poles, matched to the hardware's fall (the folding near 24 kHz allowed for) */
+        const float w = 2.0f * PI * (sr > 60000.0f ? 10000.0f : 9000.0f) / sr, q = 0.75f;
+        const float rr = std::exp(-w / (2.0f * q));
+        topA1 = -2.0f * rr * std::cos(w * std::sqrt(1.0f - 1.0f / (4.0f * q * q)));
+        topA2 = rr * rr;
+        topB = (1.0f + topA1 + topA2) / 1.1f;
+    }
     aout.prepare(sr);
-    warmL = warmR = 0.0f;
+    std::memset(topS, 0, sizeof topS);
     dcL = dcR = dcxL = dcxR = 0.0f;
     for (float &c : ctl)
         c = 0.0f;
@@ -889,18 +895,56 @@ static int arpExpand(const int8_t *notes, const float *vel, int n, int oct, bool
     return m;
 }
 
+/* SPIRAL, as a Take 5 (OS 2.2) plays C E G C: 1 4 2 3 | 2 4 1 3 | 2 3 - from the outside in, again with the lower
+ * pair turned round, then the middle pair */
+static int arpSpiralSeq(int m, int *out)
+{
+    int n = 0;
+    if (m < 3) {
+        for (int i = 0; i < m; i++)
+            out[n++] = i;
+        return n;
+    }
+    for (int i = 0; i < m / 2; i++) {            /* outside in */
+        out[n++] = i;
+        out[n++] = m - 1 - i;
+    }
+    if (m & 1)
+        out[n++] = m / 2;
+    for (int i = 0; i < m / 2; i++) {            /* the same, the lower notes of the first two pairs swapped */
+        out[n++] = i == 0 ? 1 : i == 1 ? 0 : i;
+        out[n++] = m - 1 - i;
+    }
+    if (m & 1)
+        out[n++] = m / 2;
+    out[n++] = (m - 1) / 2;                      /* the middle pair */
+    out[n++] = m / 2;
+    return n;
+}
+static int arpSpiralLen(int m)
+{
+    int t[6 * NKEYS + 4];
+    return arpSpiralSeq(m, t);
+}
+static int arpSpiral(int m, int s)
+{
+    int t[6 * NKEYS + 4];
+    int n = arpSpiralSeq(m, t);
+    return t[((s % n) + n) % n];
+}
+
 /* a pattern's step s (of a list of m): which of the list it plays */
 static int arpPattern(int mode, int m, int s)
 {
     switch (mode) {
     case AM_DOWN: return m - 1 - s;
     case AM_UPDOWN: return s < m ? s : 2 * m - 2 - s;
-    case AM_PINKYUP: return m < 2 ? 0 : (s & 1) ? m - 1 : s / 2;                 /* 1 top 2 top 3 top ... */
-    case AM_PINKYDOWN: return m < 2 ? 0 : (s & 1) ? m - 1 : m - 2 - s / 2;       /* ... 3 top 2 top 1 top */
+    case AM_PINKYUP: return m < 2 ? 0 : (s & 1) ? s / 2 : m - 1;                 /* top 1 top 2 top 3 ... (as recorded) */
+    case AM_PINKYDOWN: return m < 2 ? 0 : (s & 1) ? m - 2 - s / 2 : m - 1;       /* top 3 top 2 top 1 (as recorded) */
     case AM_THUMBUP: return m < 2 ? 0 : (s & 1) ? 1 + s / 2 : 0;                 /* low 2 low 3 low 4 ... */
     case AM_THUMBDOWN: return m < 2 ? 0 : (s & 1) ? m - 1 - s / 2 : 0;           /* low top low top-1 ... */
-    case AM_SPIRAL: return (s & 1) ? m - 1 - s / 2 : s / 2;                      /* from the outside in */
-    case AM_LEAPFROG: return m < 3 ? s : (s & 1) ? s / 2 + 2 : s / 2;            /* 1 3 2 4 3 5 ... */
+    case AM_SPIRAL: return arpSpiral(m, s);
+    case AM_LEAPFROG: return m < 3 ? s : (s & 1) ? s / 2 + 2 : s / 2;            /* 1 3 2 4 3 (... 2nd last) - as recorded */
     default: return s;                                                           /* UP, ASSIGN */
     }
 }
@@ -909,7 +953,8 @@ static int arpPatternLen(int mode, int m)
     switch (mode) {
     case AM_UPDOWN: return m < 2 ? 1 : 2 * m - 2;
     case AM_PINKYUP: case AM_PINKYDOWN: case AM_THUMBUP: case AM_THUMBDOWN: return m < 2 ? 1 : 2 * (m - 1);
-    case AM_LEAPFROG: return m < 3 ? m : 2 * (m - 2);
+    case AM_LEAPFROG: return m < 3 ? m : 2 * (m - 2) + 1;
+    case AM_SPIRAL: return arpSpiralLen(m);
     default: return m;
     }
 }
@@ -1293,7 +1338,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
                        cur[SM_ACUT0] != 0 || cur[SM_AFQ0] != 0 || cur[SM_ASH0] != 0;
     const float steal = 1.0f / (0.0045f * sr);
     const bool pink = P[P_NOISE] < 0, violet = !pink && P[P_NOISE_COLOR] == NC_PINK_VIOLET;
-    const float nzK = 1.0f - std::exp(-2.0f * PI * 2200.0f / sr);   /* (the noise source's fall above ~2 kHz) */
+    const float nzK = 1.0f - std::exp(-2.0f * PI * (pink ? 3000.0f : 2200.0f) / sr);   /* (the noise source's fall above ~2 kHz) */
     /* a filter step: the Prophet-5 Rev 4's 4-pole (four OTA stages, the resonance from the last averaged over two
      * samples; each stage's transconductor saturates as the chip's: the resonance rounds off, the stages slew when
      * driven hard) */
@@ -1358,7 +1403,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
             v.pink[0] = 0.99765f * v.pink[0] + wn * 0.0990460f;
             v.pink[1] = 0.96300f * v.pink[1] + wn * 0.2965164f;
             v.pink[2] = 0.57000f * v.pink[2] + wn * 1.0526913f;
-            nz = (v.pink[0] + v.pink[1] + v.pink[2] + wn * 0.1848f) * 0.19f;
+            nz = (v.pink[0] + v.pink[1] + v.pink[2] + wn * 0.1848f) * 0.20f;
         } else if (violet) {                     /* violet (OS 2.2): white with its highs lifted, as measured */
             nz = (wn + 1.4f * (wn - v.lastW)) * 0.90f;   /* (measured on a Take 5, OS 2.2: against white +7 dB at 9 kHz, +1 dB louder; pink +2 dB) */
         }
@@ -1566,15 +1611,19 @@ void Engine::chunk()
     }
     dcL = flushDn(dcL);
     dcR = flushDn(dcR);
-    /* the output stage: a little weight under 120 Hz, and its top rounded as an analogue line stage's */
+    /* the output stage: the top falls away above ~7 kHz as a Take 5's does with the filter wide open (INIT, note by note
+     * against a recording, 21.12.2026: -3 dB at 10 kHz, -6 at 13, -10 at 19), then rounded as an analogue line stage's */
     for (int i = 0; i < CH; i++) {
-        warmL += (outL[i] - warmL) * warmK;
-        warmR += (outR[i] - warmR) * warmK;
-        outL[i] = swtdout::knee(outL[i] + 0.22f * warmL, 0.9f, 1.3f);   /* (clean for chords: only far past the top it rounds) */
-        outR[i] = swtdout::knee(outR[i] + 0.22f * warmR, 0.9f, 1.3f);
+        const float l = topB * (outL[i] + 0.1f * topS[0][0]) - topA1 * topS[0][1] - topA2 * topS[0][2];
+        const float r = topB * (outR[i] + 0.1f * topS[1][0]) - topA1 * topS[1][1] - topA2 * topS[1][2];
+        topS[0][0] = outL[i]; topS[0][2] = topS[0][1]; topS[0][1] = l;
+        topS[1][0] = outR[i]; topS[1][2] = topS[1][1]; topS[1][1] = r;
+        outL[i] = swtdout::knee(l, 0.9f, 1.3f);   /* (clean for chords: only far past the top it rounds) */
+        outR[i] = swtdout::knee(r, 0.9f, 1.3f);
     }
-    warmL = flushDn(warmL);
-    warmR = flushDn(warmR);
+    for (auto &c : topS)
+        for (float &x : c)
+            x = flushDn(x);
     /* OVERDRIVE, EFFECT 1, the REVERB */
     od.process(outL, outR, CH, ((float)P[P_OVERDRIVE] + gdst[MD_OVERDRIVE]) / 127.0f);
     fx.set(P[P_FX_ON] != 0, P[P_FX_TYPE], (float)P[P_FX_TIME] + gdst[MD_FX_TIME], (float)P[P_FX_MIX] + gdst[MD_FX_MIX],
@@ -1596,6 +1645,7 @@ void Engine::chunk()
             v.ffb = v.adu = 0.0f;
         }
         dcL = dcR = dcxL = dcxR = 0.0f;
+        std::memset(topS, 0, sizeof topS);
         playing = pl;                   /* (the sequencer keeps running) */
         prog.p[P_SEQ_PLAY] = sp;
     }

@@ -7,6 +7,11 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- [minor] INIT now plays like a Take 5's INIT, matched note by note to a recording: the release is short (it rang on for over a second)
+- The very top of the sound rolls off as on the hardware: no more sharp, piercing highs with the filter open
+- The bass weighs what it does on the hardware (an extra lift below 120 Hz is gone)
+- Pink noise re-measured with the new top
+- Arp modes matched to a Take 5 (OS 2.2) recording: PinkyUp/Down start on the top note, Leapfrog and Spiral play the hardware's patterns
 
 ## 2.6
 - Noise matched to a Take 5 recording (OS 2.2): darker as on the hardware, violet now as bright as the real one (not harsher), pink, white and violet at their measured levels
