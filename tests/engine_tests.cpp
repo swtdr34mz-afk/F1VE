@@ -113,11 +113,11 @@ int main(int argc, char **argv)
                 continue;
             CHECK(std::strcmp(back[0].name, FACTORY[i].name) == 0, "%s: name came back as %s", FACTORY[i].name, back[0].name);
             for (int k = 0; k < NPARAM; k++)
-                if (back[0].p[k] != FACTORY[i].p[k] && k != P_NOISE && k != P_FX_TIME && k != P_REV_MIX &&
+                if (back[0].p[k] != FACTORY[i].p[k] && k != P_NOISE && k != P_FX_TIME && k != P_REV_MIX && k < P_NOISE_COLOR &&
                     !(k == P_O2_PITCH && FACTORY[i].p[k] > PARAMS[k].hi))
                     diffs++;
         }
-        CHECK(diffs == 0, "SAVE SYX: %d values did not come back", diffs);
+        CHECK(diffs == 0, "SAVE SYX: %d values did not come back", diffs);   /* (the OS 2.2 values: not in a dump F1VE knows) */
     }
     const int NP = (int)progs.size();
     const Program *PR = progs.data();

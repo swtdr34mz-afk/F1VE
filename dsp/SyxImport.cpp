@@ -44,6 +44,7 @@ bool convert(const std::vector<uint8_t> &d, Program &p)
     if (d.size() < 313 + 5 * 128)
         return false;
     programInit(p);
+    p.p[P_NOISE_COLOR] = NC_PINK_WHITE;              /* (where a dump keeps the colour is not known: as before 2.2) */
     int16_t *q = p.p;
     auto put = [q](int i, int v) { q[i] = (int16_t)clampi(v, PARAMS[i].lo, PARAMS[i].hi); };
     /* the name */

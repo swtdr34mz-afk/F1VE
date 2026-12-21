@@ -288,6 +288,8 @@ bool Fake5Processor::programFromXml(const juce::XmlElement &x, Program &p)
     std::snprintf(p.name, NAME_LEN, "%s", x.getStringAttribute("name", "Program").substring(0, NAME_LEN - 1).toRawUTF8());
     for (int i = 0; i < NPARAM; i++)
         p.p[i] = (int16_t)juce::jlimit(PARAMS[i].lo, PARAMS[i].hi, x.getIntAttribute(PARAMS[i].id, PARAMS[i].def));
+    if (!x.hasAttribute(PARAMS[P_NOISE_COLOR].id))
+        p.p[P_NOISE_COLOR] = NC_PINK_WHITE;      /* (a program from before NOISE COLOUR: its noise as it was) */
     const int version = x.getIntAttribute("version", 1);   /* (newer than this build: what it knows is read) */
     if (version >= 2 && x.hasAttribute("steps")) {
         /* the numbers: a file with fewer or more steps / notes per step keeps what fits */

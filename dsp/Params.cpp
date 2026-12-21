@@ -219,7 +219,7 @@ const ParamDef PARAMS[NPARAM] = {
     B("split2", "Low Split -2 Oct", 0),
     {"split_point", "Low Split Point", 0, 127, 60, K_NOTE, nullptr},
     N("spread", "Voice Spread", 0, 127, 0),
-    C("noise_color", "Noise Colour", NNOISECOLOR, NC_PINK_WHITE, NOISECOLOR),
+    C("noise_color", "Noise Colour", NNOISECOLOR, NC_PINK_VIOLET, NOISECOLOR),   /* (new programs: violet; older ones keep white) */
     B("arp_whiplash", "Arp Whiplash", 0),
     C("tuning", "Tuning", NTUNING, 0, TUNING_NAME),
 };

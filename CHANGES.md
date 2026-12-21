@@ -7,7 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-- [minor] The Take 5's newer OS features: violet noise (NOISE COLOUR in the program menu: the NOISE knob goes pink to violet), ten new arp modes (PinkyUp, PinkyDown, ThumbUp, ThumbDown, Spiral, Leapfrog, Shuffle, ShuffleOnce, RandWalk, Chord) and WHIPLASH (every arp cycle the same length, however many keys are held)
+- [minor] The Take 5's newer OS features: violet noise (NOISE COLOUR in the program menu, Pink / Violet for new sounds: the NOISE knob goes pink to violet; saved sounds keep pink / white), ten new arp modes (PinkyUp, PinkyDown, ThumbUp, ThumbDown, Spiral, Leapfrog, Shuffle, ShuffleOnce, RandWalk, Chord) and WHIPLASH (every arp cycle the same length, however many keys are held)
 - A tuning per program (program menu TUNING): equal, Carlos' harmonic twelve, meantone, quarter-tone, 19- and 31-tone, Pythagorean, Carlos alpha/beta/gamma, Vallotti
 - FOOT FUNCTION in the global menu: the sustain pedal can start and stop the sequencer
 - Take 5 program dumps with the new arp modes come in with them
