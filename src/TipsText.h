@@ -43,7 +43,7 @@ static const swtd::TipText kTips[] = {
     { "ARP ON", u8"On / off." },
     { "ON", u8"On / off." },
     { "ARP OCTAVE", u8"How far." },
-    { "ARP MODE", u8"Which order." },
+    { "ARP MODE", u8"Which order: Up, Down, Pinky, Thumb, Spiral, Leapfrog, Shuffle, Chord ..." },
     { "MODE", u8"Which order." },
     { "ARP REPEAT", u8"How often." },
     { "REPEAT", u8"How often." },

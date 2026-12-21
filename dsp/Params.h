@@ -14,7 +14,13 @@ namespace f5
 enum LfoShape { LS_TRI, LS_SAW, LS_REVSAW, LS_SQUARE, LS_SH, NLFOSHAPE };
 enum GlideMode { GM_RATE, GM_RATE_A, GM_TIME, GM_TIME_A, NGLIDEMODE };
 enum KeyMode { KM_LOW, KM_HIGH, KM_LAST, NKEYMODE };
-enum ArpMode { AM_UP, AM_DOWN, AM_UPDOWN, AM_RANDOM, AM_ASSIGN, NARPMODE };
+enum ArpMode {
+    AM_UP, AM_DOWN, AM_UPDOWN, AM_RANDOM, AM_ASSIGN,
+    /* the Take 5's OS 2.2 */
+    AM_PINKYUP, AM_PINKYDOWN, AM_THUMBUP, AM_THUMBDOWN, AM_SPIRAL, AM_LEAPFROG, AM_SHUFFLE, AM_SHUFFLEONCE, AM_RANDWALK,
+    AM_CHORD, NARPMODE
+};
+enum NoiseColor { NC_PINK_WHITE, NC_PINK_VIOLET, NNOISECOLOR };
 enum EnvRouting { ER_FILTER_AMP, ER_AUX_FILTERAMP, ER_AUX_FILTERGATE, NENVROUTING };
 enum EnvRepeat { RP_OFF, RP_ENV1, RP_ENV2, RP_BOTH, NENVREPEAT };
 enum FxType {
@@ -70,6 +76,8 @@ enum Param {
     P_PGM_VOL, P_PB_UP, P_PB_DOWN, P_SPLIT_1, P_SPLIT_2, P_SPLIT_POINT,
     /* VOICE SPREAD (FAKE5's own: the Take 5 spreads its voices through the matrix) */
     P_SPREAD,
+    /* the Take 5's OS 2.2 (and 2.0's tuning per program): at the end, so saved programs and projects keep their order */
+    P_NOISE_COLOR, P_ARP_WHIP, P_TUNING,
     NPARAM
 };
 
@@ -105,6 +113,11 @@ extern const char *const LFOSYNC_NAME[16];
 extern const char *const DLYSYNC_NAME[11];
 extern const char *const LFOSHAPE_NAME[NLFOSHAPE];
 extern const char *const ENVROUTING_NAME[NENVROUTING];
+/* the alternative tunings (TUNING, per program): the Take 5's that have an exact definition, its number in front */
+constexpr int NTUNING = 11;
+extern const char *const TUNING_NAME[NTUNING];
+/* a key's pitch in semitones (60 = middle C) under a tuning: equal temperament for 0 */
+float tunedPitch(int tuning, int note);
 /* the effect's three knobs, as each type names them */
 extern const char *const FXKNOB_NAME[NFXTYPE][3];
 

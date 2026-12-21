@@ -1,15 +1,18 @@
 # F1VE (until 1.6 FAKE5) – changes
 
-The newest first. Pull requests put their notes under "## Unreleased"- New F1VE logo on the panel: outlined letters with a lit 1
-- Level matched to a third, clean Take 5 DEEP SCAN: DRIVE and RESONANCE lift the level as on the hardware, and the amp SUSTAIN falls off as gently
-- Resonance with the cutoff low down matched to a second Take 5 DEEP SCAN: it lifts the bass like the hardware instead of a louder, buzzy peak
-, each point on one line (the notes go into the
+The newest first. Pull requests put their notes under "## Unreleased", each point on one line (the notes go into the
 Discord post as they are; `[minor]` / `[major]` on a line for a bigger version step, `<!-- no-announce -->` for no
 post), and leave VERSION alone. After the merge into main the release is made by itself (auto-release.yml): it
 raises the version, renames "## Unreleased" to it, builds the downloads into the release, and the website and the
 Discord post follow.
 
 ## Unreleased
+- [minor] The Take 5's newer OS features: violet noise (NOISE COLOUR in the program menu, Pink / Violet for new sounds: the NOISE knob goes pink to violet; saved sounds keep pink / white), ten new arp modes (PinkyUp, PinkyDown, ThumbUp, ThumbDown, Spiral, Leapfrog, Shuffle, ShuffleOnce, RandWalk, Chord) and WHIPLASH (every arp cycle the same length, however many keys are held)
+- A tuning per program (program menu TUNING): equal, Carlos' harmonic twelve, meantone, quarter-tone, 19- and 31-tone, Pythagorean, Carlos alpha/beta/gamma, Vallotti
+- FOOT FUNCTION in the global menu: the sustain pedal can start and stop the sequencer
+- Take 5 program dumps with the new arp modes come in with them
+- Sound matched to new Take 5 DEEP SCANs: DRIVE and RESONANCE lift the level as on the hardware, the amp SUSTAIN falls off as gently, and the resonance with the cutoff low down lifts the bass instead of a buzzy peak
+- New F1VE logo on the panel: outlined letters with a lit 1
 
 ## 2.2
 - Fix: knobs and the mouse wheel send the DAW one clean automation move each (no stuck touch, no jagged curve); trackpad scrolling no longer races; the phone remote keeps the order of quick moves. <!-- no-announce -->

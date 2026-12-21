@@ -30,6 +30,7 @@ Program make(const Def &d)
 {
     Program p;
     programInit(p);
+    p.p[P_NOISE_COLOR] = NC_PINK_WHITE;              /* (made before NOISE COLOUR: their noise as designed) */
     std::snprintf(p.name, NAME_LEN, "%s", d.name);
     for (auto &kv : d.kv)
         p.p[kv.first] = (int16_t)kv.second;

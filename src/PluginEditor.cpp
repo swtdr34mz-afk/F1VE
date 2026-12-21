@@ -959,7 +959,8 @@ std::vector<Panel::Entry> Panel::entries() const
         for (int p : std::initializer_list<int>{P_O1_KEY, P_O2_KEY, P_O1_GLIDE, P_O2_GLIDE, P_O1_PITCH, P_O2_PITCH, P_KEYAMT, P_E1_DEL, P_E2_DEL,
                       P_UNI_KEYMODE, P_UNI_DETUNE, P_UNI_RETRIG, P_GLIDE_MODE, P_ARP_RELATCH, P_PGM_VOL, P_PB_UP, P_PB_DOWN,
                       P_LFO1 + LFO_RESET, P_LFO1 + LFO_N + LFO_RESET, P_LFO1 + LFO_SLEW, P_LFO1 + LFO_N + LFO_SLEW,
-                      P_ENV_REPEAT, P_O2_BYPASS, P_E1_DEST, P_UNI_VOICES, P_SPLIT_POINT})
+                      P_ENV_REPEAT, P_O2_BYPASS, P_E1_DEST, P_UNI_VOICES, P_SPLIT_POINT, P_TUNING, P_NOISE_COLOR,
+                      P_ARP_WHIP})
             pe(p);
         break;
     case P_MOD: {
@@ -1005,6 +1006,7 @@ std::vector<Panel::Entry> Panel::entries() const
         gp("quality", "Quality (CPU)");
         gp("host_sync", "Host Sync");
         gp("transpose", "Transpose");
+        gp("foot_func", "Foot Function");
         gp("master_coarse", "Master Coarse");
         gp("master_fine", "Master Fine");
         {

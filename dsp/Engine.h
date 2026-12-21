@@ -140,7 +140,7 @@ private:
         int idx = 0;
         float hb[64] = {};                       /* VOICE SPREAD's delay on the far side */
         uint32_t hw = 0;
-        float pink[3] = {}, lastY = 0.0f, lastO2 = 0.0f, lastN = 0.0f;
+        float pink[3] = {}, lastY = 0.0f, lastO2 = 0.0f, lastN = 0.0f, lastW = 0.0f;
         float au[3][3] = {};                     /* audio-rate amounts: [osc 2, noise, filter out][cutoff, osc 1 fine, osc 1 shape] */
     };
 
@@ -182,6 +182,11 @@ private:
     float arpVel[NKEYS];
     int arpN = 0, arpI = -1, arpDir = 1, arpRep = 0, arpPlaying = -1;
     bool arpLatched = false;
+    /* the OS 2.2 modes: SHUFFLE's order (new each cycle; SHUFFLE ONCE's: new when the notes change), WHIPLASH's place */
+    int16_t arpPerm[3 * NKEYS];
+    int arpPermN = 0, arpPos = -1;
+    bool arpPermDirty = true;
+    long whipKey = -1;
     /* the sequencer */
     bool playing = false, rec = false;
     int pStep = -1, recStep = 0, recHeld = 0, seqTrans = 0;
@@ -208,7 +213,8 @@ private:
     void releaseVoice(Voice &v);
     void chunk();
     void clockChunk();
-    void arpStep();
+    void arpStep(int whipIdx = -1, bool whipCycle = false);
+    int arpLength() const;          /* the steps of one cycle of the arp's pattern */
     void arpRebuild();
     void seqStepNext();
     void voiceChunk(Voice &v, float *L, float *R);

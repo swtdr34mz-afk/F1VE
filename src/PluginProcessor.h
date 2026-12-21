@@ -118,6 +118,7 @@ private:
     f5::Engine engine;
     juce::RangedAudioParameter *params[f5::NPARAM] = {};
     int16_t sent[f5::NPARAM] = {};
+    bool footDown = false;                           /* (FOOT FUNCTION = SEQ: the pedal's last state) */
     int sentVoices = -1;
     int program = 0;
     float lastGain = -1.0f;
