@@ -889,18 +889,56 @@ static int arpExpand(const int8_t *notes, const float *vel, int n, int oct, bool
     return m;
 }
 
+/* SPIRAL, as a Take 5 (OS 2.2) plays C E G C: 1 4 2 3 | 2 4 1 3 | 2 3 - from the outside in, again with the lower
+ * pair turned round, then the middle pair */
+static int arpSpiralSeq(int m, int *out)
+{
+    int n = 0;
+    if (m < 3) {
+        for (int i = 0; i < m; i++)
+            out[n++] = i;
+        return n;
+    }
+    for (int i = 0; i < m / 2; i++) {            /* outside in */
+        out[n++] = i;
+        out[n++] = m - 1 - i;
+    }
+    if (m & 1)
+        out[n++] = m / 2;
+    for (int i = 0; i < m / 2; i++) {            /* the same, the lower notes of the first two pairs swapped */
+        out[n++] = i == 0 ? 1 : i == 1 ? 0 : i;
+        out[n++] = m - 1 - i;
+    }
+    if (m & 1)
+        out[n++] = m / 2;
+    out[n++] = (m - 1) / 2;                      /* the middle pair */
+    out[n++] = m / 2;
+    return n;
+}
+static int arpSpiralLen(int m)
+{
+    int t[6 * NKEYS + 4];
+    return arpSpiralSeq(m, t);
+}
+static int arpSpiral(int m, int s)
+{
+    int t[6 * NKEYS + 4];
+    int n = arpSpiralSeq(m, t);
+    return t[((s % n) + n) % n];
+}
+
 /* a pattern's step s (of a list of m): which of the list it plays */
 static int arpPattern(int mode, int m, int s)
 {
     switch (mode) {
     case AM_DOWN: return m - 1 - s;
     case AM_UPDOWN: return s < m ? s : 2 * m - 2 - s;
-    case AM_PINKYUP: return m < 2 ? 0 : (s & 1) ? m - 1 : s / 2;                 /* 1 top 2 top 3 top ... */
-    case AM_PINKYDOWN: return m < 2 ? 0 : (s & 1) ? m - 1 : m - 2 - s / 2;       /* ... 3 top 2 top 1 top */
+    case AM_PINKYUP: return m < 2 ? 0 : (s & 1) ? s / 2 : m - 1;                 /* top 1 top 2 top 3 ... (as recorded) */
+    case AM_PINKYDOWN: return m < 2 ? 0 : (s & 1) ? m - 2 - s / 2 : m - 1;       /* top 3 top 2 top 1 (as recorded) */
     case AM_THUMBUP: return m < 2 ? 0 : (s & 1) ? 1 + s / 2 : 0;                 /* low 2 low 3 low 4 ... */
     case AM_THUMBDOWN: return m < 2 ? 0 : (s & 1) ? m - 1 - s / 2 : 0;           /* low top low top-1 ... */
-    case AM_SPIRAL: return (s & 1) ? m - 1 - s / 2 : s / 2;                      /* from the outside in */
-    case AM_LEAPFROG: return m < 3 ? s : (s & 1) ? s / 2 + 2 : s / 2;            /* 1 3 2 4 3 5 ... */
+    case AM_SPIRAL: return arpSpiral(m, s);
+    case AM_LEAPFROG: return m < 3 ? s : (s & 1) ? s / 2 + 2 : s / 2;            /* 1 3 2 4 3 (... 2nd last) - as recorded */
     default: return s;                                                           /* UP, ASSIGN */
     }
 }
@@ -909,7 +947,8 @@ static int arpPatternLen(int mode, int m)
     switch (mode) {
     case AM_UPDOWN: return m < 2 ? 1 : 2 * m - 2;
     case AM_PINKYUP: case AM_PINKYDOWN: case AM_THUMBUP: case AM_THUMBDOWN: return m < 2 ? 1 : 2 * (m - 1);
-    case AM_LEAPFROG: return m < 3 ? m : 2 * (m - 2);
+    case AM_LEAPFROG: return m < 3 ? m : 2 * (m - 2) + 1;
+    case AM_SPIRAL: return arpSpiralLen(m);
     default: return m;
     }
 }

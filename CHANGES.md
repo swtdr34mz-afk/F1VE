@@ -9,6 +9,7 @@ Discord post follow.
 ## Unreleased
 - [minor] New heart: the voice of PROBLEM 10 (Prophet-5 style) - the mixer runs hot into the filter, the resonance is juicier and sings at the top, and a fresh program is already a little alive (VINTAGE and VOICE SPREAD up a bit)
 - Noise matched to a Take 5 recording (OS 2.2): darker as on the hardware, violet now as bright as the real one (not harsher), pink, white and violet at their measured levels
+- Arp modes matched to a Take 5 (OS 2.2) recording: PinkyUp/Down start on the top note, Leapfrog and Spiral play the hardware's patterns
 
 ## 2.5
 - The OSC SHAPE knobs show the wave by name (SINE, SAW, SQUARE, PULSE, and the mix in between, e.g. SAW > SQUARE 40%) instead of a number. <!-- no-announce -->
