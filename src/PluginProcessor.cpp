@@ -35,6 +35,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout Fake5Processor::createLayout
     layout.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{"quality", 1}, "Quality",
                                                             juce::StringArray{"ECO (2x)", "HIGH (4x)"}, 1));
     layout.add(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{"transpose", 1}, "Transpose", -2, 2, 0));
+    /* the Take 5's FOOT FUNCTION (OS 2.0): the sustain pedal holds notes, or starts and stops the sequencer */
+    layout.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID{"foot_func", 1}, "Foot Function",
+                                                            juce::StringArray{"Sustain", "Seq Start/Stop"}, 0));
     layout.add(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{"master_coarse", 1}, "Master Coarse", -12, 12, 0));
     layout.add(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{"master_fine", 1}, "Master Fine", -50, 50, 0));
     layout.add(std::make_unique<juce::AudioParameterFloat>(
@@ -453,8 +456,16 @@ void Fake5Processor::handleMidi(const juce::MidiMessage &m)
         engine.mpePressure(ch, (float)m.getChannelPressureValue() / 127.0f);
     else if (m.isAftertouch())
         engine.pressure((float)m.getAfterTouchValue() / 127.0f);
-    else if (m.isSustainPedalOn() || m.isSustainPedalOff())
-        engine.sustain(m.isSustainPedalOn());
+    else if (m.isSustainPedalOn() || m.isSustainPedalOff()) {
+        if (apvts.getRawParameterValue("foot_func")->load() > 0.5f) {
+            if (m.isSustainPedalOn() && !footDown) {         /* (a press: PLAY on or off, as the panel's button) */
+                auto *q = params[P_SEQ_PLAY];
+                q->setValueNotifyingHost(q->getValue() > 0.5f ? 0.0f : 1.0f);
+            }
+            footDown = m.isSustainPedalOn();
+        } else
+            engine.sustain(m.isSustainPedalOn());
+    }
     else if (m.isController()) {
         int cc = m.getControllerNumber();
         float v = (float)m.getControllerValue() / 127.0f;

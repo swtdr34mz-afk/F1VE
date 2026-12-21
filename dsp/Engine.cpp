@@ -462,21 +462,22 @@ void Engine::startVoice(Voice &v, int k, int note, float vel, float det, bool re
     int gm = P[P_GLIDE_MODE];
     bool legatoOnly = unison && (gm == GM_RATE_A || gm == GM_TIME_A);
     bool glideOn = P[P_GLIDE] && P[P_GLIDE_RATE] > 0 && (!legatoOnly || anyHeld);
-    v.t1 = v.t2 = (float)note;
+    const float tp = tunedPitch(P[P_TUNING], note);   /* (TUNING: the program's scale) */
+    v.t1 = v.t2 = tp;
     if (glideOn) {
         bool timeMode = unison && gm >= GM_TIME;
         float r1 = (float)P[P_GLIDE_RATE] * (float)P[P_O1_GLIDE] / 127.0f, r2 = (float)P[P_GLIDE_RATE] * (float)P[P_O2_GLIDE] / 127.0f;
         float T1 = glideSec(r1), T2 = glideSec(r2);
-        v.p1 = r1 > 0.0f ? from : (float)note;
-        v.p2 = r2 > 0.0f ? from2 : (float)note;
-        v.gr1 = r1 > 0.0f ? (timeMode ? maxf(std::fabs((float)note - from), 0.01f) / T1 : 12.0f / T1) : 0.0f;
-        v.gr2 = r2 > 0.0f ? (timeMode ? maxf(std::fabs((float)note - from2), 0.01f) / T2 : 12.0f / T2) : 0.0f;
+        v.p1 = r1 > 0.0f ? from : tp;
+        v.p2 = r2 > 0.0f ? from2 : tp;
+        v.gr1 = r1 > 0.0f ? (timeMode ? maxf(std::fabs(tp - from), 0.01f) / T1 : 12.0f / T1) : 0.0f;
+        v.gr2 = r2 > 0.0f ? (timeMode ? maxf(std::fabs(tp - from2), 0.01f) / T2 : 12.0f / T2) : 0.0f;
     } else {
-        v.p1 = v.p2 = (float)note;
+        v.p1 = v.p2 = tp;
         v.gr1 = v.gr2 = 0.0f;
     }
     v.used = true;
-    lastPitch = (float)note;
+    lastPitch = tp;
     if (retrig || fresh) {
         for (int i = 0; i < 3; i++)
             envGate(v.e[i], i);
@@ -783,17 +784,36 @@ void Engine::clockChunk()
     if (s < stepIdx - 1 || s > stepIdx + 64)     /* (the host jumped: from here) */
         stepIdx = s - 1;
     bool arp = P[P_ARP_ON] && !playing && arpN > 0;
+    const bool whip = arp && P[P_ARP_WHIP];
+    if (whip) {
+        /* WHIPLASH (OS 2.2): a cycle always takes four steps of the clock, its notes squeezed or spread to fit */
+        const double cyc = x / 4.0;
+        const long c = (long)std::floor(cyc);
+        const int len = arpLength();
+        const double f = (cyc - (double)c) * (double)len;
+        const int idx = std::min(len - 1, (int)f);
+        const long key = c * 4096 + idx;
+        if (key != whipKey) {
+            const bool cycle = whipKey < 0 || c != whipKey / 4096;
+            whipKey = key;
+            arpStep(idx, cycle);
+        } else if (arpPlaying >= 0 && f - (double)idx >= 0.5) {
+            stopNote(K_ARP);                     /* (the gate: half the note's time) */
+            arpPlaying = -1;
+        }
+    } else
+        whipKey = -1;
     if (s != stepIdx) {
         stepIdx = s;
         stepHigh = true;
-        if (arp)
+        if (arp && !whip)
             arpStep();
         if (playing)
             seqStepNext();
     } else if (stepHigh && x - (double)s >= 0.5) {
         stepHigh = false;
         /* the gate's second half: the arp's note let go, the sequencer's (unless the next step is a tie) */
-        if (arpPlaying >= 0) {
+        if (arpPlaying >= 0 && !whip) {
             stopNote(K_ARP);
             arpPlaying = -1;
         }
@@ -822,6 +842,7 @@ void Engine::arpRebuild()
             if (!in && arpN < NKEYS) {
                 arpNotes[arpN] = keys[i];
                 arpVel[arpN++] = keyVel[i];
+                arpPermDirty = true;
             }
         }
         return;
@@ -831,6 +852,7 @@ void Engine::arpRebuild()
         arpNotes[i] = keys[i];
         arpVel[i] = keyVel[i];
     }
+    arpPermDirty = true;
     if (arpN == 0) {
         arpI = -1;
         if (arpPlaying >= 0) {
@@ -840,7 +862,65 @@ void Engine::arpRebuild()
     }
 }
 
-void Engine::arpStep()
+/* the arp's notes in playing order (sorted, or as pressed for ASSIGN), and with ARP OCTAVE above */
+static int arpExpand(const int8_t *notes, const float *vel, int n, int oct, bool assign, int8_t *outN, float *outV)
+{
+    int8_t o[NKEYS];
+    float ov[NKEYS];
+    for (int i = 0; i < n; i++) {
+        o[i] = notes[i];
+        ov[i] = vel[i];
+    }
+    if (!assign)
+        for (int i = 1; i < n; i++)
+            for (int j = i; j > 0 && o[j] < o[j - 1]; j--) {
+                std::swap(o[j], o[j - 1]);
+                std::swap(ov[j], ov[j - 1]);
+            }
+    int m = 0;
+    for (int k = 0; k < oct; k++)
+        for (int i = 0; i < n; i++) {
+            int nt = o[i] + 12 * k;
+            while (nt > 127)
+                nt -= 12;
+            outN[m] = (int8_t)nt;
+            outV[m++] = ov[i];
+        }
+    return m;
+}
+
+/* a pattern's step s (of a list of m): which of the list it plays */
+static int arpPattern(int mode, int m, int s)
+{
+    switch (mode) {
+    case AM_DOWN: return m - 1 - s;
+    case AM_UPDOWN: return s < m ? s : 2 * m - 2 - s;
+    case AM_PINKYUP: return m < 2 ? 0 : (s & 1) ? m - 1 : s / 2;                 /* 1 top 2 top 3 top ... */
+    case AM_PINKYDOWN: return m < 2 ? 0 : (s & 1) ? m - 1 : m - 2 - s / 2;       /* ... 3 top 2 top 1 top */
+    case AM_THUMBUP: return m < 2 ? 0 : (s & 1) ? 1 + s / 2 : 0;                 /* low 2 low 3 low 4 ... */
+    case AM_THUMBDOWN: return m < 2 ? 0 : (s & 1) ? m - 1 - s / 2 : 0;           /* low top low top-1 ... */
+    case AM_SPIRAL: return (s & 1) ? m - 1 - s / 2 : s / 2;                      /* from the outside in */
+    case AM_LEAPFROG: return m < 3 ? s : (s & 1) ? s / 2 + 2 : s / 2;            /* 1 3 2 4 3 5 ... */
+    default: return s;                                                           /* UP, ASSIGN */
+    }
+}
+static int arpPatternLen(int mode, int m)
+{
+    switch (mode) {
+    case AM_UPDOWN: return m < 2 ? 1 : 2 * m - 2;
+    case AM_PINKYUP: case AM_PINKYDOWN: case AM_THUMBUP: case AM_THUMBDOWN: return m < 2 ? 1 : 2 * (m - 1);
+    case AM_LEAPFROG: return m < 3 ? m : 2 * (m - 2);
+    default: return m;
+    }
+}
+
+int Engine::arpLength() const
+{
+    int oct = std::max(1, (int)P[P_ARP_OCT]), m = arpN * oct;
+    return P[P_ARP_MODE] == AM_CHORD ? oct : std::max(1, arpPatternLen(P[P_ARP_MODE], m));
+}
+
+void Engine::arpStep(int whipIdx, bool whipCycle)
 {
     if (arpN == 0)
         return;
@@ -848,58 +928,67 @@ void Engine::arpStep()
         stopNote(K_ARP);
         arpPlaying = -1;
     }
-    int8_t order[NKEYS];
-    float ov[NKEYS];
-    int n = arpN;
-    for (int i = 0; i < n; i++) {
-        order[i] = arpNotes[i];
-        ov[i] = arpVel[i];
+    const int mode = P[P_ARP_MODE];
+    const int oct = std::max(1, (int)P[P_ARP_OCT]), rep = P[P_ARP_REPEAT];
+    int8_t L[3 * NKEYS];
+    float LV[3 * NKEYS];
+    const int m = arpExpand(arpNotes, arpVel, arpN, oct, mode == AM_ASSIGN, L, LV);
+    if (mode == AM_CHORD) {                      /* CHORD: all the held notes at once, an octave a step */
+        int o = whipIdx >= 0 ? whipIdx : (arpRep < rep && arpI >= 0) ? (arpRep++, arpI) : (arpRep = 0, arpI + 1 >= oct ? 0 : arpI + 1);
+        arpI = o;
+        anyHeld = false;
+        for (int i = 0; i < arpN; i++) {
+            playNote(K_ARP, L[o * arpN + i], LV[o * arpN + i]);
+            arpPlaying = L[o * arpN + i];
+        }
+        return;
     }
-    int mode = P[P_ARP_MODE];
-    if (mode != AM_ASSIGN)
-        for (int i = 1; i < n; i++)
-            for (int j = i; j > 0 && order[j] < order[j - 1]; j--) {
-                std::swap(order[j], order[j - 1]);
-                std::swap(ov[j], ov[j - 1]);
-            }
-    int oct = std::max(1, (int)P[P_ARP_OCT]), rep = P[P_ARP_REPEAT];
-    int total = n * oct;
-    if (arpRep < rep && arpI >= 0)
+    const int len = arpPatternLen(mode, m);
+    /* SHUFFLE: an order of its own, drawn again at each cycle's start (SHUFFLE ONCE: when the notes change) */
+    auto shuffle = [&] {
+        arpPermN = m;
+        for (int i = 0; i < m; i++)
+            arpPerm[i] = (int16_t)i;
+        for (int i = m - 1; i > 0; i--)
+            std::swap(arpPerm[i], arpPerm[rndU(noiseSeed) % (uint32_t)(i + 1)]);
+        arpPermDirty = false;
+    };
+    int idx;
+    if (whipIdx >= 0) {
+        arpRep = 0;
+        if (mode == AM_RANDOM)
+            arpI = (int)(rndU(noiseSeed) % (uint32_t)m);
+        else if (mode == AM_RANDWALK)
+            arpI = arpI < 0 || arpI >= m ? 0 : std::clamp(arpI + ((rndU(noiseSeed) & 1) ? 1 : -1), 0, m - 1);
+        else
+            arpI = whipIdx % len;
+        if ((mode == AM_SHUFFLE && whipCycle) || arpPermDirty || arpPermN != m)
+            shuffle();
+    } else if (arpRep < rep && arpI >= 0)
         arpRep++;                                /* REPEAT: each note again */
     else {
         arpRep = 0;
         switch (mode) {
-        case AM_DOWN: arpI = arpI <= 0 ? total - 1 : arpI - 1; break;
-        case AM_UPDOWN:
-            if (total == 1)
-                arpI = 0;
-            else if (arpI < 0) {
-                arpI = 0;
-                arpDir = 1;
-            } else {
-                arpI += arpDir;
-                if (arpI >= total) {
-                    arpI = total - 2;
-                    arpDir = -1;
-                } else if (arpI < 0) {
-                    arpI = 1;
-                    arpDir = 1;
-                }
-            }
+        case AM_RANDOM: arpI = (int)(rndU(noiseSeed) % (uint32_t)m); break;
+        case AM_RANDWALK:                        /* a step up or down from where it was */
+            arpI = arpI < 0 || arpI >= m ? 0 : m < 2 ? 0 : arpI == 0 ? 1 : arpI == m - 1 ? m - 2 : arpI + ((rndU(noiseSeed) & 1) ? 1 : -1);
             break;
-        case AM_RANDOM: arpI = (int)(rndU(noiseSeed) % (uint32_t)total); break;
-        default: arpI = arpI + 1 >= total ? 0 : arpI + 1;
+        default:
+            arpI = arpI + 1 >= len || arpI < 0 ? 0 : arpI + 1;
+            if ((mode == AM_SHUFFLE && arpI == 0) || arpPermDirty || arpPermN != m)
+                shuffle();
         }
     }
-    if (arpI >= total || arpI < 0)
-        arpI = 0;
-    int o = arpI / n, k = arpI % n;
-    int note = order[k] + 12 * o;
-    while (note > 127)
-        note -= 12;
-    arpPlaying = note;
+    if (mode == AM_RANDOM || mode == AM_RANDWALK)
+        idx = arpI;
+    else if (mode == AM_SHUFFLE || mode == AM_SHUFFLEONCE)
+        idx = arpPerm[std::clamp(arpI, 0, m - 1)];
+    else
+        idx = arpPattern(mode, m, std::clamp(arpI, 0, len - 1));
+    idx = std::clamp(idx, 0, m - 1);
+    arpPlaying = L[idx];
     anyHeld = false;
-    playNote(K_ARP, note, ov[k]);
+    playNote(K_ARP, L[idx], LV[idx]);
 }
 
 void Engine::seqStepNext()
@@ -1203,7 +1292,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
                        tgt[SM_AFQ1] != 0 || tgt[SM_AFQ2] != 0 || tgt[SM_ASH0] != 0 || tgt[SM_ASH1] != 0 || tgt[SM_ASH2] != 0 ||
                        cur[SM_ACUT0] != 0 || cur[SM_AFQ0] != 0 || cur[SM_ASH0] != 0;
     const float steal = 1.0f / (0.0045f * sr);
-    const bool pink = P[P_NOISE] < 0;
+    const bool pink = P[P_NOISE] < 0, violet = !pink && P[P_NOISE_COLOR] == NC_PINK_VIOLET;
     /* a filter step: the Prophet-5 Rev 4's 4-pole (four OTA stages, the resonance from the last averaged over two
      * samples; each stage's transconductor saturates as the chip's: the resonance rounds off, the stages slew when
      * driven hard) */
@@ -1262,14 +1351,17 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
             float f = v.fade;
             ae *= f * f * (3.0f - 2.0f * f);
         }
-        /* noise: white, or pink (Kellet's three poles) */
+        /* noise: white, pink (Kellet's three poles) or violet */
         float wn = rndF(v.seed), nz = wn;
         if (pink) {
             v.pink[0] = 0.99765f * v.pink[0] + wn * 0.0990460f;
             v.pink[1] = 0.96300f * v.pink[1] + wn * 0.2965164f;
             v.pink[2] = 0.57000f * v.pink[2] + wn * 1.0526913f;
             nz = (v.pink[0] + v.pink[1] + v.pink[2] + wn * 0.1848f) * 0.21f;
+        } else if (violet) {                     /* violet (OS 2.2): white differentiated, +6 dB an octave */
+            nz = (wn - v.lastW) * 0.62f;
         }
+        v.lastW = wn;
         v.lastN = nz;
         /* the audio-rate modulation (from the sample before: OSC 2, NOISE, FILTER OUT) */
         float aSrc[3] = {v.lastO2, nz, v.lastY};

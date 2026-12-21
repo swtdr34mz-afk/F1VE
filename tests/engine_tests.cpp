@@ -602,6 +602,61 @@ int main(int argc, char **argv)
         CHECK(slide > 0.1, "MPE: the note's own slide did nothing (%.3f)", slide);
         CHECK(off > 1.0, "MPE off: a bend should move every note (%.3f)", off);
     }
+    /* OS 2.2: every arp mode, with and without WHIPLASH, plays and lets go; WHIPLASH keeps the cycle's length */
+    for (int whip = 0; whip < 2; whip++)
+        for (int mode = 0; mode < NARPMODE; mode++) {
+            Engine e;
+            e.prepare(44100.0);
+            Program p;
+            programInit(p);
+            p.p[P_ARP_ON] = 1;
+            p.p[P_ARP_OCT] = 2;
+            p.p[P_ARP_MODE] = mode;
+            p.p[P_ARP_WHIP] = whip;
+            p.p[P_E2_REL] = 5;
+            e.setProgram(p);
+            e.host(false, 0.0, 120.0, false);
+            chord(e, true);
+            Stats a = run(e, 44100);
+            CHECK(a.rms > 0.003f && !a.nan && a.peak < 3.0f, "arp %s%s: rms %.4f peak %.2f", PARAMS[P_ARP_MODE].choice[mode],
+                  whip ? " whiplash" : "", a.rms, a.peak);
+            chord(e, false);
+            run(e, 44100);
+            CHECK(e.voicesSounding() == 0, "arp %s%s: %d voices after", PARAMS[P_ARP_MODE].choice[mode], whip ? " whiplash" : "",
+                  e.voicesSounding());
+        }
+    /* OS 2.2: violet noise is bright (more energy up high than white) */
+    {
+        auto hiShare = [](int color) {
+            Engine e;
+            e.prepare(44100.0);
+            Program p;
+            programInit(p);
+            p.p[P_O1_LEVEL] = 0;
+            p.p[P_NOISE] = 127;
+            p.p[P_NOISE_COLOR] = color;
+            e.setProgram(p);
+            e.noteOn(60, 1.0f);
+            run(e, 4410);
+            std::vector<float> L(8192), R(8192);
+            e.render(L.data(), R.data(), 8192);
+            double all = 0, hi = 0;
+            for (int i = 1; i < 8192; i++) {
+                double d = L[i] - L[i - 1];
+                all += L[i] * L[i];
+                hi += d * d;                     /* (a difference: the highs weigh more) */
+            }
+            return hi / (all + 1e-12);
+        };
+        double w = hiShare(NC_PINK_WHITE), v = hiShare(NC_PINK_VIOLET);
+        std::printf("  noise: white %.2f, violet %.2f (high share)\n", w, v);
+        CHECK(v > 1.2 * w, "violet noise not brighter than white (%.2f vs %.2f)", v, w);
+    }
+    /* TUNING: equal is the plain key, the others move it, the root stays */
+    CHECK(tunedPitch(0, 64) == 64.0f, "tuning: equal moved a key");
+    CHECK(std::fabs(tunedPitch(6, 67) - 67.0196f) < 0.001f, "tuning: Pythagorean G %.4f", tunedPitch(6, 67));
+    CHECK(std::fabs(tunedPitch(10, 72) - 72.0f) < 1e-4f && std::fabs(tunedPitch(4, 79) - 72.0f) < 1e-3f,
+          "tuning: octave/19-TET off (%.3f, %.3f)", tunedPitch(10, 72), tunedPitch(4, 79));
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
 }

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (FAKE5) */
 #include "Params.h"
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -11,8 +12,79 @@ const char *const LFOSHAPE_NAME[NLFOSHAPE] = {"Triangle", "Sawtooth", "Rev Saw",
 static const char *const ONOFF[] = {"Off", "On"};
 static const char *const GLIDEMODE[] = {"Fixed Rate", "Fixed Rate A", "Fixed Time", "Fixed Time A"};
 static const char *const KEYMODE[] = {"Low", "High", "Last"};
-static const char *const ARPMODE[] = {"Up", "Down", "Up+Down", "Random", "Assign"};
+static const char *const ARPMODE[] = {"Up", "Down", "Up+Down", "Random", "Assign", "PinkyUp", "PinkyDown", "ThumbUp",
+                                     "ThumbDown", "Spiral", "Leapfrog", "Shuffle", "ShuffleOnce", "RandWalk", "Chord"};
+static const char *const NOISECOLOR[] = {"Pink / White", "Pink / Violet"};
 const char *const ENVROUTING_NAME[NENVROUTING] = {"Filter / Amp", "Aux / Filter+Amp", "Aux / Filter+Gate"};
+const char *const TUNING_NAME[NTUNING] = {"01 Equal Temperament", "03 Carlos Harmonic 12", "04 Meantone", "05 Quarter-Tone ET",
+                                          "06 19-Tone ET", "07 31-Tone ET", "08 Pythagorean C", "24 Carlos Alpha",
+                                          "25 Carlos Beta", "26 Carlos Gamma", "62 Vallotti & Young"};
+
+/* a twelve-note tuning: cents over its root (pitch class root), the root itself kept at its equal pitch */
+static float twelve(const double (&c)[12], int root, int note)
+{
+    int d = ((note - root) % 12 + 12) % 12;
+    return (float)(note - d) + (float)(c[d] / 100.0);
+}
+static double ratioC(double r) { return 1200.0 * std::log2(r); }
+
+float tunedPitch(int t, int note)
+{
+    switch (t) {
+    case 1: {                                   /* Carlos' harmonic twelve: 1/1 on A */
+        static const double r[12] = {1, 17. / 16, 9. / 8, 19. / 16, 5. / 4, 21. / 16, 11. / 8, 3. / 2, 13. / 8, 27. / 16, 7. / 4, 15. / 8};
+        static double c[12];
+        static bool m = false;
+        if (!m) { for (int i = 0; i < 12; i++) c[i] = ratioC(r[i]); m = true; }
+        return twelve(c, 9, note);
+    }
+    case 2: {                                   /* quarter-comma meantone on C, Eb..G# */
+        static double c[12];
+        static bool m = false;
+        if (!m) {
+            const double f = ratioC(1.5) - ratioC(81.0 / 80.0) / 4.0;
+            for (int k = -3; k <= 8; k++) {
+                double x = std::fmod(k * f, 1200.0);
+                if (x < 0) x += 1200.0;
+                c[((k * 7) % 12 + 12) % 12] = x;
+            }
+            m = true;
+        }
+        return twelve(c, 0, note);
+    }
+    case 3: return 60.0f + (float)(note - 60) * 0.5f;            /* 24 to the octave */
+    case 4: return 60.0f + (float)(note - 60) * (12.0f / 19.0f);
+    case 5: return 60.0f + (float)(note - 60) * (12.0f / 31.0f);
+    case 6: {                                   /* Pythagorean on C */
+        static const double r[12] = {1, 256. / 243, 9. / 8, 32. / 27, 81. / 64, 4. / 3, 729. / 512, 3. / 2, 128. / 81, 27. / 16, 16. / 9, 243. / 128};
+        static double c[12];
+        static bool m = false;
+        if (!m) { for (int i = 0; i < 12; i++) c[i] = ratioC(r[i]); m = true; }
+        return twelve(c, 0, note);
+    }
+    case 7: return 60.0f + (float)(note - 60) * 0.77965f;        /* Carlos' alpha: 77.965 cents a step */
+    case 8: return 60.0f + (float)(note - 60) * 0.63833f;        /* beta: 63.833 */
+    case 9: return 60.0f + (float)(note - 60) * 0.35099f;        /* gamma: 35.099 */
+    case 10: {                                  /* Vallotti: F-C-G-D-A-E-B a sixth of a comma narrow, the rest pure */
+        static double c[12];
+        static bool m = false;
+        if (!m) {
+            const double pc = 12.0 * ratioC(1.5) - 7.0 * 1200.0, pure = ratioC(1.5);
+            /* walk the circle from F (-1 fifths) upwards: six tempered, then five pure */
+            double x = -(pure - pc / 6.0);       /* F, below C */
+            for (int k = -1; k <= 10; k++) {
+                double y = std::fmod(x, 1200.0);
+                if (y < 0) y += 1200.0;
+                c[((k * 7) % 12 + 12) % 12] = y;
+                x += k < 5 ? pure - pc / 6.0 : pure;
+            }
+            m = true;
+        }
+        return twelve(c, 0, note);
+    }
+    default: return (float)note;
+    }
+}
 static const char *const ENVREPEAT[] = {"Off", "Env 1", "Env 2", "Env 1 + Env 2"};
 const char *const FXTYPE_NAME[NFXTYPE] = {"Delay Stereo", "BBD Delay", "Tape Delay 1", "Tape Delay 2",
                                           "Chorus",       "Flanger",   "Phaser",       "HP Filter",
@@ -147,6 +219,9 @@ const ParamDef PARAMS[NPARAM] = {
     B("split2", "Low Split -2 Oct", 0),
     {"split_point", "Low Split Point", 0, 127, 60, K_NOTE, nullptr},
     N("spread", "Voice Spread", 0, 127, 0),
+    C("noise_color", "Noise Colour", NNOISECOLOR, NC_PINK_WHITE, NOISECOLOR),
+    B("arp_whiplash", "Arp Whiplash", 0),
+    C("tuning", "Tuning", NTUNING, 0, TUNING_NAME),
 };
 
 static const char *const NOTE12[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};

@@ -32,16 +32,22 @@
 namespace {
 using namespace f5;
 
+/* the MPC's parameters: the program's up to VOICE SPREAD, in their permanent order (the OS 2.2 additions after it -
+ * NOISE COLOUR, WHIPLASH, TUNING - stay at their defaults here until the MPC pages have room for them), and the arp's
+ * first five modes (the skin's five buttons) */
+constexpr int MPC_NPARAM = P_NOISE_COLOR;
+inline int mpcHi(int p) { return p == P_ARP_MODE ? AM_ASSIGN : PARAMS[p].hi; }
+
 enum {
     kVolume = 0,
     kP = 1,
-    kVoices = kP + NPARAM,
+    kVoices = kP + MPC_NPARAM,
     kQuality,
     kHold,
     kNumParams
 };
 static_assert(kNumParams == 141, "the parameters' order is permanent");
-static_assert(sizeof(SHORT) / sizeof(SHORT[0]) == NPARAM, "a short name for each parameter");
+static_assert(sizeof(SHORT) / sizeof(SHORT[0]) == MPC_NPARAM, "a short name for each parameter");
 
 class Fake5Mpc : public mpc::Plugin
 {
@@ -49,11 +55,11 @@ public:
     Fake5Mpc() : mpc::Plugin(makeInfo())
     {
         addParam(mpc::floatParam("vol", "Volume", 0.0f, 1.0f, 0.7f, "", 2));
-        for (int p = 0; p < NPARAM; p++) {
+        for (int p = 0; p < MPC_NPARAM; p++) {
             const ParamDef &d = PARAMS[p];
             if (d.kind == K_CHOICE || d.kind == K_ONOFF) {
                 std::vector<std::string> ch;
-                for (int k = d.lo; k <= d.hi; k++)
+                for (int k = d.lo; k <= mpcHi(p); k++)
                     ch.push_back(d.choice[k]);
                 addParam(mpc::choiceParam(d.id, SHORT[p], ch, d.def - d.lo));
             } else {
@@ -68,7 +74,7 @@ public:
         for (int k = 0; k < NFACTORY; k++) {
             std::vector<float> v;
             v.push_back(0.7f);
-            for (int p = 0; p < NPARAM; p++) {
+            for (int p = 0; p < MPC_NPARAM; p++) {
                 int val = FACTORY[k].p[p];
                 if (p == P_SEQ_PLAY)
                     val = 0;                     /* (the sequencer waits for PLAY) */
@@ -168,7 +174,7 @@ public:
             const ParamDef &d = PARAMS[p];
             if (d.kind == K_CHOICE || d.kind == K_ONOFF)
                 v += d.lo;               /* (a choice's plain value is its index from 0) */
-            v = mpc::clamp(v, d.lo, d.hi);
+            v = mpc::clamp(v, d.lo, mpcHi(p));
             bool synced = false;
             if (p == P_LFO1 + LFO_FREQ || p == P_LFO1 + LFO_N + LFO_FREQ)
                 synced = paramValue(p - LFO_FREQ + LFO_SYNC) != 0;
@@ -233,10 +239,12 @@ private:
     int paramValue(int p) const
     {
         const ParamDef &d = PARAMS[p];
+        if (p >= MPC_NPARAM)
+            return cur.p[p];                     /* (not on the MPC: as the program has it) */
         int v = getInt(kP + p);
         if (d.kind == K_CHOICE || d.kind == K_ONOFF)
             v += d.lo;
-        return mpc::clamp(v, d.lo, d.hi);
+        return mpc::clamp(v, d.lo, mpcHi(p));
     }
 
     /* the parameters to the engine, when they change (atomics: safe here) */
