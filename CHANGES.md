@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Arp modes matched to a Take 5 (OS 2.2) recording: PinkyUp/Down start on the top note, Leapfrog and Spiral play the hardware's patterns
 
 ## 2.5
 - The OSC SHAPE knobs show the wave by name (SINE, SAW, SQUARE, PULSE, and the mix in between, e.g. SAW > SQUARE 40%) instead of a number. <!-- no-announce -->
