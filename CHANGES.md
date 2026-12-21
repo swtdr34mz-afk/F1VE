@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.4
 - Fix: the mouse wheel on SELECT moves through the menus the way they read - up goes up the list
 
 ## 2.3
