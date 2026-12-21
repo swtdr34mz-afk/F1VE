@@ -7,9 +7,14 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-- [minor] New heart: the voice of PROBLEM 10 (Prophet-5 style) - the mixer runs hot into the filter, the resonance is juicier and sings at the top, and a fresh program is already a little alive (VINTAGE and VOICE SPREAD up a bit)
-- Noise matched to a Take 5 recording (OS 2.2): darker as on the hardware, violet now as bright as the real one (not harsher), pink, white and violet at their measured levels
+- [minor] New heart: the voice of PROBLEM 10 (Prophet-5 style) - the mixer runs hot into the filter, the resonance is juicier and sings at the top
+- INIT now plays like a Take 5's INIT, matched note by note to a recording: the release is short (it rang on for over a second)
+- The very top of the sound rolls off as on the hardware: no more sharp, piercing highs with the filter open
+- The bass weighs what it does on the hardware (an extra lift below 120 Hz is gone)
 - Arp modes matched to a Take 5 (OS 2.2) recording: PinkyUp/Down start on the top note, Leapfrog and Spiral play the hardware's patterns
+
+## 2.6
+- Noise matched to a Take 5 recording (OS 2.2): darker as on the hardware, violet now as bright as the real one (not harsher), pink, white and violet at their measured levels
 
 ## 2.5
 - The OSC SHAPE knobs show the wave by name (SINE, SAW, SQUARE, PULSE, and the mix in between, e.g. SAW > SQUARE 40%) instead of a number. <!-- no-announce -->

@@ -166,9 +166,15 @@ void Engine::prepare(double sampleRate)
     fx.prepare(sr);
     plate.prepare(sr);
     dcK = 1.0f - 2.0f * PI * 8.0f / sr;
-    warmK = 1.0f - std::exp(-2.0f * PI * 120.0f / sr);
+    {   /* the output's top: two poles, matched to the hardware's fall (the folding near 24 kHz allowed for) */
+        const float w = 2.0f * PI * (sr > 60000.0f ? 10000.0f : 9000.0f) / sr, q = 0.75f;
+        const float rr = std::exp(-w / (2.0f * q));
+        topA1 = -2.0f * rr * std::cos(w * std::sqrt(1.0f - 1.0f / (4.0f * q * q)));
+        topA2 = rr * rr;
+        topB = (1.0f + topA1 + topA2) / 1.1f;
+    }
     aout.prepare(sr);
-    warmL = warmR = 0.0f;
+    std::memset(topS, 0, sizeof topS);
     dcL = dcR = dcxL = dcxR = 0.0f;
     for (float &c : ctl)
         c = 0.0f;
@@ -1605,15 +1611,19 @@ void Engine::chunk()
     }
     dcL = flushDn(dcL);
     dcR = flushDn(dcR);
-    /* the output stage: a little weight under 120 Hz, and its top rounded as an analogue line stage's */
+    /* the output stage: the top falls away above ~7 kHz as a Take 5's does with the filter wide open (INIT, note by note
+     * against a recording, 21.12.2026: -3 dB at 10 kHz, -6 at 13, -10 at 19), then rounded as an analogue line stage's */
     for (int i = 0; i < CH; i++) {
-        warmL += (outL[i] - warmL) * warmK;
-        warmR += (outR[i] - warmR) * warmK;
-        outL[i] = swtdout::knee(outL[i] + 0.22f * warmL, 0.9f, 1.3f);   /* (clean for chords: only far past the top it rounds) */
-        outR[i] = swtdout::knee(outR[i] + 0.22f * warmR, 0.9f, 1.3f);
+        const float l = topB * (outL[i] + 0.1f * topS[0][0]) - topA1 * topS[0][1] - topA2 * topS[0][2];
+        const float r = topB * (outR[i] + 0.1f * topS[1][0]) - topA1 * topS[1][1] - topA2 * topS[1][2];
+        topS[0][0] = outL[i]; topS[0][2] = topS[0][1]; topS[0][1] = l;
+        topS[1][0] = outR[i]; topS[1][2] = topS[1][1]; topS[1][1] = r;
+        outL[i] = swtdout::knee(l, 0.9f, 1.3f);   /* (clean for chords: only far past the top it rounds) */
+        outR[i] = swtdout::knee(r, 0.9f, 1.3f);
     }
-    warmL = flushDn(warmL);
-    warmR = flushDn(warmR);
+    for (auto &c : topS)
+        for (float &x : c)
+            x = flushDn(x);
     /* OVERDRIVE, EFFECT 1, the REVERB */
     od.process(outL, outR, CH, ((float)P[P_OVERDRIVE] + gdst[MD_OVERDRIVE]) / 127.0f);
     fx.set(P[P_FX_ON] != 0, P[P_FX_TYPE], (float)P[P_FX_TIME] + gdst[MD_FX_TIME], (float)P[P_FX_MIX] + gdst[MD_FX_MIX],
@@ -1635,6 +1645,7 @@ void Engine::chunk()
             v.ffb = v.adu = 0.0f;
         }
         dcL = dcR = dcxL = dcxR = 0.0f;
+        std::memset(topS, 0, sizeof topS);
         playing = pl;                   /* (the sequencer keeps running) */
         prog.p[P_SEQ_PLAY] = sp;
     }
