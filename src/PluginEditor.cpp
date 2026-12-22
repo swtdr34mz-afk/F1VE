@@ -1961,8 +1961,8 @@ Fake5Editor::Fake5Editor(Fake5Processor &p) : AudioProcessorEditor(&p), proc(p),
     panel.setBounds(0, 0, Fake5Panel::W, Fake5Panel::H);
     zoom.setSections(panel.zoomSections());   /* (the section zoom: a click on a section's name) */
     const double W = Fake5Panel::W, H = Fake5Panel::H;
-    /* the window: never larger than the screen it opens on (a MacBook Air too); the first time as large as the screen
-     * comfortably allows, after that as it was left */
+    /* the window: never larger than the screen it opens on (a MacBook Air too); the first time 70 % of the screen at
+     * most (a DAW puts its own frame round it), after that as it was left */
     auto area = juce::Rectangle<int>(0, 0, 1920, 1080);
     if (auto *d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
         area = d->userArea;
@@ -1975,7 +1975,7 @@ Fake5Editor::Fake5Editor(Fake5Processor &p) : AudioProcessorEditor(&p), proc(p),
     setResizable(true, true);
     setResizeLimits((int)(W * 0.4), (int)(H * 0.4), (int)(W * juce::jmax(0.5, fit)), (int)(H * juce::jmax(0.5, fit)));
     getConstrainer()->setFixedAspectRatio(W / H);
-    double s = keptSet ? keptScale : winsize::last("FAKE5", juce::jmin(fit, 1.0));
+    double s = keptSet ? keptScale : winsize::last("FAKE5", juce::jmin(1.0, 0.7 * area.getWidth() / W, 0.7 * area.getHeight() / H));
     s = juce::jlimit(0.4, fit, s);
     sized = true;
     setSize((int)std::lround(W * s), (int)std::lround(H * s));
