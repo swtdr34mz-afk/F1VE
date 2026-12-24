@@ -38,6 +38,23 @@ enum {
     SM_SH1, SM_SH2, SM_ACUT0, SM_ACUT1, SM_ACUT2, SM_AFQ0, SM_AFQ1, SM_AFQ2, SM_ASH0, SM_ASH1, SM_ASH2, NSM
 };
 
+/* the program as it sounds: a knob on its way (swtd::Glide) is between two steps. (Program's own p: whole numbers) */
+struct Live : Program {
+    float p[NPARAM];
+    Live &operator=(const Program &o)
+    {
+        static_cast<Program &>(*this) = o;
+        for (int i = 0; i < NPARAM; i++)
+            p[i] = o.p[i];
+        return *this;
+    }
+    void set(int i, float v)
+    {
+        p[i] = v;
+        Program::p[i] = (int16_t)(v < 0.0f ? v - 0.5f : v + 0.5f);
+    }
+};
+
 class Engine
 {
 public:
@@ -46,7 +63,7 @@ public:
     void prepare(double sampleRate);
     void setProgram(const Program &p);
     const Program &program() const { return prog; }
-    void setParam(int p, int v);
+    void setParam(int p, float v);
     void setVoices(int n);                       /* 5 or 10 */
     void setQuality(int q) { quality = q ? 1 : 0; }   /* 1 HIGH: 4x; 0 ECO: 2x */
     void setTune(int coarse, int fineCents) { tuneSemis = (float)coarse + (float)fineCents * 0.01f; }
@@ -144,8 +161,8 @@ private:
         float au[3][3] = {};                     /* audio-rate amounts: [osc 2, noise, filter out][cutoff, osc 1 fine, osc 1 shape] */
     };
 
-    Program prog;
-    const int16_t *P = prog.p;
+    Live prog;
+    const float *P = prog.p;
     Voice V[MAXV];
     int nVoices = 5, quality = 1;
     float sr = 44100.0f, tuneSemis = 0.0f;

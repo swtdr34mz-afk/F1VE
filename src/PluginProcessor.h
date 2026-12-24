@@ -9,6 +9,7 @@
 #include <memory>
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <atomic>
+#include "../common/SwtdGlide.h"
 #include "Engine.h"
 #include "SwtdMidiLearn.h"
 #include "Presets.h"
@@ -118,6 +119,7 @@ private:
     f5::Engine engine;
     juce::RangedAudioParameter *params[f5::NPARAM] = {};
     int16_t sent[f5::NPARAM] = {};
+    swtd::Glide glide;                       /* knobs on their way: no steps, no clicks */
     bool footDown = false;                           /* (FOOT FUNCTION = SEQ: the pedal's last state) */
     int sentVoices = -1;
     int program = 0;
