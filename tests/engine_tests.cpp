@@ -6,6 +6,7 @@
  * three ENV ROUTINGs, FM, 5 and 10 voices, the CPU. A failure exits non-zero. */
 #include "Engine.h"
 #include "Presets.h"
+#include "stereo_check.h"
 #include "SyxImport.h"
 #include <cstring>
 #include <cstdlib>
@@ -657,6 +658,23 @@ int main(int argc, char **argv)
     CHECK(std::fabs(tunedPitch(6, 67) - 67.0196f) < 0.001f, "tuning: Pythagorean G %.4f", tunedPitch(6, 67));
     CHECK(std::fabs(tunedPitch(10, 72) - 72.0f) < 1e-4f && std::fabs(tunedPitch(4, 79) - 72.0f) < 1e-3f,
           "tuning: octave/19-TET off (%.3f, %.3f)", tunedPitch(10, 72), tunedPitch(4, 79));
+    /* the BBD's and the tapes' echoes: left and right at the same time (a late right side combs in mono), and still wide */
+    for (int type : {(int)FX_BBD, (int)FX_TAPE1, (int)FX_TAPE2}) {
+        Effect fx;
+        fx.prepare(48000.0f);
+        std::vector<float> eL(96000), eR(96000);
+        uint32_t sd = 1;
+        for (int i = 24000; i < 26400; i++)      /* 50 ms of noise, once the time has settled */
+            eL[(size_t)i] = eR[(size_t)i] = 0.3f * rndF(sd);
+        for (int i = 0; i < 96000; i += 16) {
+            fx.set(true, type, 64.0f, 127.0f, 80.0f, false, 120.0f, 0.0f);
+            fx.process(&eL[(size_t)i], &eR[(size_t)i], 16);
+        }
+        const double late = rightLateMs(eL, eR, 48000, 26400, 60000);
+        const StereoCheck c = stereoCheck(eL, eR, 48000, 0, 26400);
+        std::printf("  echoes: right %.2f ms late, correlation %.2f\n", late, c.corr);
+        CHECK(std::fabs(late) < 0.05 && c.corr > 0.4 && c.corr < 0.97, "the echoes: %.2f ms apart, correlation %.2f", late, c.corr);
+    }
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
 }
