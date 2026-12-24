@@ -16,6 +16,7 @@
 #include "ui/Look.h"
 #include "SectionZoom.h"
 #include "Welcome.h"
+#include "../common/SwtdPicture.h"
 
 namespace swtdkeep { struct Face { juce::Image img; float scale = 0; }; }   /* the panel's picture, shared by the windows of this plugin */
 
@@ -126,5 +127,6 @@ private:
     std::unique_ptr<juce::Component> hwButton;
     /* the first start of a new player: the welcome card over everything (Welcome.h) */
     std::unique_ptr<welcome::Card> welcomeCard;
+    swtd::SoftWindow softWindow{*this};          /* Windows: drawn in software (SwtdPicture.h) */
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Fake5Editor)
 };

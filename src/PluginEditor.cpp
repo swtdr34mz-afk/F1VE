@@ -7,6 +7,7 @@
 #include "PanelDialog.h"
 #include "PatchFolderIO.h"
 #include "WindowSize.h"
+#include "../common/SwtdPicture.h"
 
 using namespace f5ui;
 using namespace f5;
@@ -99,12 +100,12 @@ public:
         if (body.isNull() || sc != bodyScale || bodyKind != shownKind) {
             bodyScale = sc;
             bodyKind = shownKind;
-            body = juce::Image(juce::Image::ARGB, juce::jmax(1, (int)std::ceil(r.getWidth() * sc)), juce::jmax(1, (int)std::ceil(r.getHeight() * sc)), true);
+            body = swtd::picture(juce::Image::ARGB, juce::jmax(1, (int)std::ceil(r.getWidth() * sc)), juce::jmax(1, (int)std::ceil(r.getHeight() * sc)), true);
             juce::Graphics bg(body);
             bg.addTransform(juce::AffineTransform::scale(sc));
             drawKnob(bg, r, shownKind, true, false);   /* (scale and shadow: the knob itself turns, below) */
             auto layer = [&](juce::Image &im) {
-                im = juce::Image(juce::Image::ARGB, body.getWidth(), body.getHeight(), true);
+                im = swtd::picture(juce::Image::ARGB, body.getWidth(), body.getHeight(), true);
                 return std::make_unique<juce::Graphics>(im);
             };
             {
@@ -312,7 +313,7 @@ public:
             cacheScale = sc;
         }
         if (cache[k].isNull()) {
-            cache[k] = juce::Image(juce::Image::ARGB, juce::jmax(1, (int)std::ceil(big.getWidth() * sc)), juce::jmax(1, (int)std::ceil(big.getHeight() * sc)), true);
+            cache[k] = swtd::picture(juce::Image::ARGB, juce::jmax(1, (int)std::ceil(big.getWidth() * sc)), juce::jmax(1, (int)std::ceil(big.getHeight() * sc)), true);
             juce::Graphics cg(cache[k]);
             cg.addTransform(juce::AffineTransform::scale(sc));
             /* (no two keys sit exactly alike: each a hair turned and moved, its own wear) */
@@ -1927,7 +1928,7 @@ void Panel::paint(juce::Graphics &g)
     }
     if (sharp.remake(background, backgroundScale, full)) {
         backgroundScale = full;
-        background = juce::Image(juce::Image::RGB, juce::jmax(1, (int)std::ceil(W * full)), juce::jmax(1, (int)std::ceil(H * full)), true);
+        background = swtd::picture(juce::Image::RGB, juce::jmax(1, (int)std::ceil(W * full)), juce::jmax(1, (int)std::ceil(H * full)), true);
         juce::Graphics bg(background);
         bg.addTransform(juce::AffineTransform::scale(full));
         paintBackground(bg, full);
