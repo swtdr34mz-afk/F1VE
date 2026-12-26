@@ -8,10 +8,6 @@ Discord post follow.
 
 ## Unreleased
 - [minor] New heart: the voice of PROBLEM 10 (Prophet-5 style) - the mixer runs hot into the filter, the resonance is juicier and sings at the top
-- INIT now plays like a Take 5's INIT, matched note by note to a recording: the release is short (it rang on for over a second)
-- The very top of the sound rolls off as on the hardware: no more sharp, piercing highs with the filter open
-- The bass weighs what it does on the hardware (an extra lift below 120 Hz is gone)
-- Arp modes matched to a Take 5 (OS 2.2) recording: PinkyUp/Down start on the top note, Leapfrog and Spiral play the hardware's patterns
 
 ## 3.4
 - MPE: the slide (CC 74) no longer shuts the filter on controllers that start it at 0 (like the Osmose). New MPE SLIDE menu: UP ONLY (new default), AROUND KNOB (the old way, kept by older projects) or OFF, plus its depth. <!-- no-announce -->
