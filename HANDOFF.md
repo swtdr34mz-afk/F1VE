@@ -10,7 +10,11 @@
 - UNISON: rund 5 dB zu leise (pow(N,-0.25) bei frei laufenden Oszillatoren), betrifft Programme 002, 004, 006, 009.
 - In der Aufnahme lief bei Programm 004 kein Arpeggiator: zum Vergleichen arp_on=0.
 
-## Vorschlag (wartet auf sein Ja)
+## Entscheidung 26.12.2026, 21:50: noch NICHT neu bauen
+Er nimmt in den nächsten Tagen selbst einige Take-5-Patches auf (hat sie als SysEx) und schickt sie. Erst dann weiter: SysEx in
+F1VE laden, dieselben Noten rendern, je Patch vergleichen, und danach entscheiden, ob der Klangkern neu kommt.
+
+## Vorschlag (zurückgestellt, bis seine Patches da sind)
 Neue Stimme auf Basis PROBLEM 10 / OBERBÜRGERMEISTER statt weiterem Nachstellen; Panel, Presets, SysEx, Sequencer bleiben;
 Hüllkurven-, LFO- und Effektzeiten aus der Aufnahme bleiben. Maßstab: die zehn Programme und sein Ohr, nicht die Reglertabelle.
 C0PYC4T später: statt INIT + ein Regler fertige typische Sounds (Bass, Pad, Brass, Sync, Unison, Drive mit zwei Oszillatoren).
