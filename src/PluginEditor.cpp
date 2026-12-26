@@ -7,6 +7,7 @@
 #include "PanelDialog.h"
 #include "PatchFolderIO.h"
 #include "WindowSize.h"
+#include "../common/SwtdPicture.h"
 
 using namespace f5ui;
 using namespace f5;
@@ -99,12 +100,12 @@ public:
         if (body.isNull() || sc != bodyScale || bodyKind != shownKind) {
             bodyScale = sc;
             bodyKind = shownKind;
-            body = juce::Image(juce::Image::ARGB, juce::jmax(1, (int)std::ceil(r.getWidth() * sc)), juce::jmax(1, (int)std::ceil(r.getHeight() * sc)), true);
+            body = swtd::picture(juce::Image::ARGB, juce::jmax(1, (int)std::ceil(r.getWidth() * sc)), juce::jmax(1, (int)std::ceil(r.getHeight() * sc)), true);
             juce::Graphics bg(body);
             bg.addTransform(juce::AffineTransform::scale(sc));
             drawKnob(bg, r, shownKind, true, false);   /* (scale and shadow: the knob itself turns, below) */
             auto layer = [&](juce::Image &im) {
-                im = juce::Image(juce::Image::ARGB, body.getWidth(), body.getHeight(), true);
+                im = swtd::picture(juce::Image::ARGB, body.getWidth(), body.getHeight(), true);
                 return std::make_unique<juce::Graphics>(im);
             };
             {
@@ -312,7 +313,7 @@ public:
             cacheScale = sc;
         }
         if (cache[k].isNull()) {
-            cache[k] = juce::Image(juce::Image::ARGB, juce::jmax(1, (int)std::ceil(big.getWidth() * sc)), juce::jmax(1, (int)std::ceil(big.getHeight() * sc)), true);
+            cache[k] = swtd::picture(juce::Image::ARGB, juce::jmax(1, (int)std::ceil(big.getWidth() * sc)), juce::jmax(1, (int)std::ceil(big.getHeight() * sc)), true);
             juce::Graphics cg(cache[k]);
             cg.addTransform(juce::AffineTransform::scale(sc));
             /* (no two keys sit exactly alike: each a hair turned and moved, its own wear) */
@@ -1164,10 +1165,13 @@ void Panel::programMenu(juce::Rectangle<int> screen)
         m.addItem(-1, "(WRITE keeps the sound as a program of your own)", false, false);
     m.addSeparator();
     m.addItem(900000, "MPE (each note its own bend, pressure, slide)", true, proc.mpeOn.load());
+    proc.mpeSlide.addTo(m, 900100, proc.mpeOn.load());
     juce::Component::SafePointer<Panel> self(this);
     m.showMenuAsync(juce::PopupMenu::Options().withTargetScreenArea(screen).withMinimumWidth(260), [self](int r) {
         if (self && r == 900000)
             self->proc.mpeOn = !self->proc.mpeOn.load();
+        else if (self && self->proc.mpeSlide.handle(r, 900100))
+            ;
         else if (self && r > 0)
             self->gotoProgram(r - 1);
     });
@@ -1927,7 +1931,7 @@ void Panel::paint(juce::Graphics &g)
     }
     if (sharp.remake(background, backgroundScale, full)) {
         backgroundScale = full;
-        background = juce::Image(juce::Image::RGB, juce::jmax(1, (int)std::ceil(W * full)), juce::jmax(1, (int)std::ceil(H * full)), true);
+        background = swtd::picture(juce::Image::RGB, juce::jmax(1, (int)std::ceil(W * full)), juce::jmax(1, (int)std::ceil(H * full)), true);
         juce::Graphics bg(background);
         bg.addTransform(juce::AffineTransform::scale(full));
         paintBackground(bg, full);
@@ -1961,8 +1965,8 @@ Fake5Editor::Fake5Editor(Fake5Processor &p) : AudioProcessorEditor(&p), proc(p),
     panel.setBounds(0, 0, Fake5Panel::W, Fake5Panel::H);
     zoom.setSections(panel.zoomSections());   /* (the section zoom: a click on a section's name) */
     const double W = Fake5Panel::W, H = Fake5Panel::H;
-    /* the window: never larger than the screen it opens on (a MacBook Air too); the first time as large as the screen
-     * comfortably allows, after that as it was left */
+    /* the window: never larger than the screen it opens on (a MacBook Air too); the first time 70 % of the screen at
+     * most (a DAW puts its own frame round it), after that as it was left */
     auto area = juce::Rectangle<int>(0, 0, 1920, 1080);
     if (auto *d = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay())
         area = d->userArea;
@@ -1975,7 +1979,7 @@ Fake5Editor::Fake5Editor(Fake5Processor &p) : AudioProcessorEditor(&p), proc(p),
     setResizable(true, true);
     setResizeLimits((int)(W * 0.4), (int)(H * 0.4), (int)(W * juce::jmax(0.5, fit)), (int)(H * juce::jmax(0.5, fit)));
     getConstrainer()->setFixedAspectRatio(W / H);
-    double s = keptSet ? keptScale : winsize::last("FAKE5", juce::jmin(fit, 1.0));
+    double s = keptSet ? keptScale : winsize::last("FAKE5", juce::jmin(1.0, 0.7 * area.getWidth() / W, 0.7 * area.getHeight() / H));
     s = juce::jlimit(0.4, fit, s);
     sized = true;
     setSize((int)std::lround(W * s), (int)std::lround(H * s));

@@ -135,7 +135,7 @@ inline float slewK(int s, float dt) { return s <= 0 ? 1.0f : 1.0f - std::exp(-dt
 /* ------------------------------------------------------------------- setup --- */
 Engine::Engine()
 {
-    programInit(prog);
+    { Program p; programInit(p); prog = p; };
     tab = blepTables();
     uint32_t s = 0x51F15EEDu;
     for (int i = 0; i < MAXV; i++) {
@@ -190,12 +190,12 @@ void Engine::setProgram(const Program &p)
     rec = false;
     seqTrans = 0;
 }
-void Engine::setParam(int p, int v)
+void Engine::setParam(int p, float v)
 {
     if (p < 0 || p >= NPARAM)
         return;
-    int old = prog.p[p];
-    prog.p[p] = (int16_t)clampf((float)v, (float)PARAMS[p].lo, (float)PARAMS[p].hi);
+    const float old = prog.p[p];
+    prog.set(p, clampf(v, (float)PARAMS[p].lo, (float)PARAMS[p].hi));
     if (p == P_UNISON && old != prog.p[p])
         allOff();
 }
@@ -784,7 +784,7 @@ void Engine::clockChunk()
     float dt = (float)CH / sr;
     bpmCur = hostSync ? (float)hostBpm : (float)P[P_BPM];
     pos += (double)(dt * bpmCur / 60.0f);
-    float spb = DIV_SPB[P[P_DIVIDE]];
+    float spb = DIV_SPB[(int)P[P_DIVIDE]];
     double x = pos * spb;
     long s = (long)std::floor(x);
     if (s < stepIdx - 1 || s > stepIdx + 64)     /* (the host jumped: from here) */
@@ -1061,7 +1061,7 @@ void Engine::seqStepNext()
 /* --------------------------------------------------------------- modulation --- */
 float Engine::lfoHz(int k, float extra) const
 {
-    const int16_t *Q = P + P_LFO1 + k * LFO_N;
+    const float *Q = P + P_LFO1 + k * LFO_N;
     if (Q[LFO_SYNC]) {
         int i = (int)clampf((float)Q[LFO_FREQ] * 16.0f / 128.0f, 0.0f, 15.0f);
         return bpmCur / 60.0f / LFO_BEATS[i];
@@ -1106,20 +1106,20 @@ void Engine::modulate(Voice *v, const float *src, float *d, float au[3][3])
         std::memset(au, 0, sizeof(float) * 9);
     /* the LFOs */
     for (int k = 0; k < 2; k++) {
-        const int16_t *Q = P + P_LFO1 + k * LFO_N;
+        const float *Q = P + P_LFO1 + k * LFO_N;
         float amt = clampf((float)Q[LFO_AMT] + old[MD_LFO1_AMT + k] + old[MD_LFO_AMT], -127.0f, 127.0f);
-        d[Q[LFO_DEST]] += src[MS_LFO1 + k] * amt;
+        d[(int)Q[LFO_DEST]] += src[MS_LFO1 + k] * amt;
     }
     /* ENV 1 on its AUX destination */
     if (P[P_ENV_ROUTING] != ER_FILTER_AMP && v) {
         float amt = clampf((float)P[P_E1_AMT] + old[MD_ENV1_AMT], -127.0f, 127.0f);
         if (P[P_E1_VEL])
             amt *= v->vel;
-        d[P[P_E1_DEST]] += src[MS_ENV1] * amt;
+        d[(int)P[P_E1_DEST]] += src[MS_ENV1] * amt;
     }
     /* the sixteen slots */
     for (int k = 0; k < NMOD; k++) {
-        const int16_t *Q = P + P_MOD1 + k * MOD_N;
+        const float *Q = P + P_MOD1 + k * MOD_N;
         int s = Q[MOD_SRC], t = Q[MOD_DST];
         if (s == MS_OFF || t == MD_OFF)
             continue;
@@ -1153,7 +1153,7 @@ void Engine::envChunk(Env &e, int ei, const Voice &v, float *tgt, float *k, int 
         return;
     }
     const int base = ei == 0 ? P_E1_DEL : P_E2_DEL;
-    const int16_t *Q = P + base;
+    const float *Q = P + base;
     float sus = (float)Q[3] / 127.0f;
     if (ei == 1)                                 /* (the amp's SUSTAIN: halfway is only ~4 dB down on the Take 5) */
         sus = std::pow(sus, 0.6f);
@@ -1199,7 +1199,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     const float dt = (float)CH / sr, isr = 1.0f / sr;
     /* LFO 2: the voice's own */
     {
-        const int16_t *Q = P + P_LFO1 + LFO_N;
+        const float *Q = P + P_LFO1 + LFO_N;
         float hz = lfoHz(1, v.dst[MD_LFO2_FREQ] + v.dst[MD_LFO_FREQ]);
         float ph = v.lph + hz * dt;
         if (ph >= 1.0f) {
@@ -1338,7 +1338,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
                        cur[SM_ACUT0] != 0 || cur[SM_AFQ0] != 0 || cur[SM_ASH0] != 0;
     const float steal = 1.0f / (0.0045f * sr);
     const bool pink = P[P_NOISE] < 0, violet = !pink && P[P_NOISE_COLOR] == NC_PINK_VIOLET;
-    const float nzK = 1.0f - std::exp(-2.0f * PI * 2200.0f / sr);   /* (the noise source's fall above ~2 kHz) */
+    const float nzK = 1.0f - std::exp(-2.0f * PI * (pink ? 3000.0f : 2200.0f) / sr);   /* (the noise source's fall above ~2 kHz) */
     /* a filter step: the Prophet-5 Rev 4's 4-pole (four OTA stages, the resonance from the last averaged over two
      * samples; each stage's transconductor saturates as the chip's: the resonance rounds off, the stages slew when
      * driven hard) */
@@ -1403,7 +1403,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
             v.pink[0] = 0.99765f * v.pink[0] + wn * 0.0990460f;
             v.pink[1] = 0.96300f * v.pink[1] + wn * 0.2965164f;
             v.pink[2] = 0.57000f * v.pink[2] + wn * 1.0526913f;
-            nz = (v.pink[0] + v.pink[1] + v.pink[2] + wn * 0.1848f) * 0.19f;
+            nz = (v.pink[0] + v.pink[1] + v.pink[2] + wn * 0.1848f) * 0.20f;
         } else if (violet) {                     /* violet (OS 2.2): white with its highs lifted, as measured */
             nz = (wn + 1.4f * (wn - v.lastW)) * 0.90f;   /* (measured on a Take 5, OS 2.2: against white +7 dB at 9 kHz, +1 dB louder; pink +2 dB) */
         }
@@ -1534,7 +1534,7 @@ void Engine::chunk()
             ctl[i] = flushDn(ctl[i] + (in[i] - ctl[i]) * kc);
     }
     {   /* CUTOFF, RESONANCE and DRIVE eased (two stages of 12 ms): a host's block-rate automation and the knob's steps glide */
-        const int16_t *Q = prog.p;
+        const float *Q = prog.p;
         const float tg[3] = {(float)Q[P_CUTOFF], (float)Q[P_RESO], (float)Q[P_DRIVE]}, ks = 1.0f - std::exp(-dt / 0.012f);
         if (!knobOk) { for (int j = 0; j < 3; j++) knobSm[j][0] = knobSm[j][1] = tg[j]; knobOk = true; }
         for (int j = 0; j < 3; j++) {
@@ -1545,7 +1545,7 @@ void Engine::chunk()
     clockChunk();
     /* LFO 1: one for all the voices */
     {
-        const int16_t *Q = P + P_LFO1;
+        const float *Q = P + P_LFO1;
         if (Q[LFO_SYNC] && !Q[LFO_RESET]) {      /* (synced and free: locked to the beat) */
             int i = (int)clampf((float)Q[LFO_FREQ] * 16.0f / 128.0f, 0.0f, 15.0f);
             double ph = pos / LFO_BEATS[i];
