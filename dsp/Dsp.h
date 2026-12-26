@@ -151,6 +151,9 @@ struct BlRing {
  *   2/3 .. 1     the pulse narrowing from the square to a needle (at the end it all but vanishes, as the manual says)
  * As pieces: the value at a phase, and its corners (a jump in value) */
 struct Wave {
+    /* SHAPE as the Take 5's (TWIN SCAN, 26.12.2026): sine to saw to square to a pulse that closes to nothing. Between two
+     * waves their fundamentals stand about a quarter turn apart, so nothing cancels on the way (it was up to 17 dB) */
+    static constexpr float PA = 0.25f;           /* the pulse's rising edge */
     float wSin = 0, wSaw = 1, wPul = 0, pw = 0.5f, dc = 0;
     void set(float s)
     {
@@ -164,11 +167,11 @@ struct Wave {
         } else if (s < 2.0f / 3.0f) {
             float t = (s - 1.0f / 3.0f) * 3.0f;
             wSaw = 1.0f - t;
-            wPul = t * 0.9f;                         /* (a square as loud as the saw beside it) */
+            wPul = t * 1.04f;
         } else {
             float t = (s - 2.0f / 3.0f) * 3.0f;
-            wPul = 0.9f;
-            pw = 0.5f - 0.495f * t * (0.6f + 0.4f * t);
+            wPul = 1.04f;
+            pw = 0.5f * (1.0f - t);
         }
         dc = 2.0f * pw - 1.0f;
     }
@@ -176,11 +179,11 @@ struct Wave {
     {
         float y = 0.0f;
         if (wSin > 0.0f)
-            y += wSin * sinTurn(ph);
+            y += wSin * sinTurn(ph + 0.30f < 1.0f ? ph + 0.30f : ph - 0.70f);
         if (wSaw > 0.0f)
             y += wSaw * (2.0f * ph - 1.0f);
         if (wPul > 0.0f)
-            y += wPul * ((ph < pw ? 1.0f : -1.0f) - dc);
+            y += wPul * ((ph >= PA && ph < PA + pw ? 1.0f : -1.0f) - dc);
         return y;
     }
 };
@@ -196,10 +199,13 @@ struct Osc {
     }
     inline void corners(const float *tab, const Wave &w, float a, float b, float inc, float ago)
     {
-        if (w.wPul > 0.0f && a < w.pw && b >= w.pw) {
-            float d = minf((b - w.pw) / inc + ago, 0.999f);
-            r.add(tab, -2.0f * w.wPul, d, 0);
-        }
+        if (w.wPul <= 0.0f || w.pw < 1e-5f)
+            return;
+        if (a < Wave::PA && b >= Wave::PA)
+            r.add(tab, 2.0f * w.wPul, minf((b - Wave::PA) / inc + ago, 0.999f), 0);
+        const float e = Wave::PA + w.pw;
+        if (a < e && b >= e)
+            r.add(tab, -2.0f * w.wPul, minf((b - e) / inc + ago, 0.999f), 0);
     }
     /* reset >= 0: hard sync, that many samples ago. wrapped (and wd, how long ago): the phase came round */
     inline float tick(const float *tab, const Wave &w, float inc, float reset, int &wrapped, float &wd)

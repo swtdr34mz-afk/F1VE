@@ -149,7 +149,7 @@ private:
         int drn = 0;
         uint32_t seed = 1, age = 0;
         float dst[NMODDST] = {};
-        float fade = 1.0f, amp = 0.0f;
+        float fade = 1.0f, amp = 0.0f, aeS = 0.0f;
         int pnote = -1, pkey = -1;
         float pvel = 0.0f, pdet = 0.0f;
         bool pend = false;
@@ -214,6 +214,8 @@ private:
     float lastOut = 0.0f, meterLvl = 0.0f;
     float dcL = 0, dcR = 0, dcxL = 0, dcxR = 0, dcK = 0.999f;
     float topB = 1, topA1 = 0, topA2 = 0, topS[2][3] = {};   /* the output's top fall: in, out, out before */
+    float lvPk = 0.0f, lvG = 1.0f, lvBuf[2][256] = {};   /* the level guard before it: the held peak, its gain, 1.3 ms */
+    int lvHold = 0, lvW = 0;
     swtdout::AnalogOut aout;                     /* the high guard and the limiter at the end */
     int uniN = 1;
     Overdrive od;

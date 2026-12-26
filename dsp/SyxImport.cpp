@@ -88,7 +88,7 @@ bool convert(const std::vector<uint8_t> &d, Program &p)
     put(P_KEYAMT, d[31]);
     put(P_PGM_VOL, d[34]);
     put(P_UNISON, d[35]);
-    put(P_UNI_VOICES, d[36] + 1);
+    put(P_UNI_VOICES, std::min(d[36] + 1, 5));
     put(P_UNI_DETUNE, d[37]);
     put(P_VINTAGE, d[43]);
     put(P_OVERDRIVE, d[44]);
@@ -118,8 +118,8 @@ bool convert(const std::vector<uint8_t> &d, Program &p)
     put(P_E2_AMT, d[84]);
     put(P_E1_VEL, d[86]);
     put(P_E2_VEL, d[87]);
-    put(P_E1_DEL, 0);
-    put(P_E2_DEL, 0);
+    put(P_E1_DEL, d[178]);
+    put(P_E2_DEL, d[179]);
     put(P_E1_ATT, d[89]);
     put(P_E2_ATT, d[90]);
     put(P_E1_DEC, d[92]);
@@ -268,6 +268,8 @@ std::vector<uint8_t> unconvert(const Program &p, const std::vector<uint8_t> *bas
     set(84, q[P_E2_AMT]);
     set(86, q[P_E1_VEL]);
     set(87, q[P_E2_VEL]);
+    set(178, q[P_E1_DEL]);
+    set(179, q[P_E2_DEL]);
     set(89, q[P_E1_ATT]);
     set(90, q[P_E2_ATT]);
     set(92, q[P_E1_DEC]);
