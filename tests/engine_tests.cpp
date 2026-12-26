@@ -210,7 +210,7 @@ int main(int argc, char **argv)
         e.noteOn(60, 1.0f);
         Stats a = run(e, 44100 * 2);
         std::printf("  self-oscillation: peak %.2f rms %.3f\n", a.peak, a.rms);
-        CHECK(a.rms < 0.02f, "the filter runs away on its own at full resonance (rms %.4f): the Take 5's does not (DEEP SCAN 17.12.2026)", a.rms);
+        CHECK(a.rms > 0.02f, "full resonance does not sing (rms %.4f): PROBLEM 10's filter does", a.rms);
     }
     /* FM: louder in the upper partials than without; never NaN at the top of the index, sync with it */
     {
