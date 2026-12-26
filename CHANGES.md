@@ -7,7 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-- [minor] Retuned from a new full recording of a real Take 5 (1,078 steps): resonance, filter drive, cutoff and key tracking now follow the hardware
+
+## 3.6
+- Retuned from a new full recording of a real Take 5 (1,078 steps): resonance, filter drive, cutoff and key tracking now follow the hardware
 - Chords open up: the output no longer squeezes every chord by 3 dB and more. Single notes are about 4 dB quieter for it
 - No more scratching on loud chords: the output stage distorted them, now it stays clean
 - Notes start softly like on the hardware instead of with a hard click, and the oscillators run free
