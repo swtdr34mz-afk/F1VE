@@ -129,7 +129,7 @@ const bool MODDST_POLY[NMODDST] = {
 #define C(id, name, n, def, list) {id, name, 0, (n) - 1, def, K_CHOICE, list}
 #define B(id, name, def) {id, name, 0, 1, def, K_ONOFF, ONOFF}
 #define LFO(n, dest)                                                                                                    \
-    {"lfo" #n "_freq", "LFO " #n " Frequency", 0, 127, 64, K_LFOFREQ, nullptr},                                         \
+    {"lfo" #n "_freq", "LFO " #n " Frequency", 0, 127, 67, K_LFOFREQ, nullptr},                                         \
         S("lfo" #n "_amt", "LFO " #n " Amount", -127, 127, 0),                                                          \
         C("lfo" #n "_shape", "LFO " #n " Shape", NLFOSHAPE, 0, LFOSHAPE_NAME),                                          \
         B("lfo" #n "_sync", "LFO " #n " Clock Sync", 0),                                                                \
@@ -139,6 +139,7 @@ const bool MODDST_POLY[NMODDST] = {
     C("mod" #n "_src", "Mod " #n " Source", NMODSRC, 0, MODSRC_NAME), S("mod" #n "_amt", "Mod " #n " Amount", -127, 127, 0), \
         C("mod" #n "_dst", "Mod " #n " Destination", NMODDST, 0, MODDST_NAME)
 
+/* (the start values of CUTOFF, the envelopes and the LFOs: the Basic Program read out of a Take 5, 26.12.2026) */
 const ParamDef PARAMS[NPARAM] = {
     S("o1_oct", "Osc 1 Octave", -2, 2, 0),
     {"o1_pitch", "Osc 1 Fine Freq", -700, 700, 0, K_CENTS, nullptr},
@@ -155,23 +156,23 @@ const ParamDef PARAMS[NPARAM] = {
     N("o2_level", "Osc 2 Level", 0, 127, 0),
     B("fm", "FM 2>1", 0),
     S("noise", "Noise Level", -127, 127, 0),
-    N("cutoff", "Cutoff", 0, 1023, 1023),
+    N("cutoff", "Cutoff", 0, 1023, 934),
     N("reso", "Resonance", 0, 127, 0),
     N("drive", "Drive", 0, 127, 0),
     N("keyamt", "Key>LPF Freq", 0, 127, 0),
     N("e1_del", "Env 1 Delay", 0, 127, 0),
     N("e1_att", "Env 1 Attack", 0, 127, 0),
-    N("e1_dec", "Env 1 Decay", 0, 127, 60),
-    N("e1_sus", "Env 1 Sustain", 0, 127, 0),
-    N("e1_rel", "Env 1 Release", 0, 127, 18),
+    N("e1_dec", "Env 1 Decay", 0, 127, 29),
+    N("e1_sus", "Env 1 Sustain", 0, 127, 22),
+    N("e1_rel", "Env 1 Release", 0, 127, 16),
     S("e1_amt", "Env 1 Amount", -127, 127, 0),
     B("e1_vel", "Env 1 Velocity", 0),
     C("e1_dest", "Env 1 Aux Dest", NMODDST, MD_OSC2_FINE, MODDST_NAME),
     N("e2_del", "Env 2 Delay", 0, 127, 0),
     N("e2_att", "Env 2 Attack", 0, 127, 0),
-    N("e2_dec", "Env 2 Decay", 0, 127, 0),
+    N("e2_dec", "Env 2 Decay", 0, 127, 29),
     N("e2_sus", "Env 2 Sustain", 0, 127, 127),
-    N("e2_rel", "Env 2 Release", 0, 127, 18),
+    N("e2_rel", "Env 2 Release", 0, 127, 16),
     S("e2_amt", "Env 2 Amount", -127, 127, 127),
     B("e2_vel", "Env 2 Velocity", 0),
     C("env_routing", "Env Routing", NENVROUTING, ER_FILTER_AMP, ENVROUTING_NAME),

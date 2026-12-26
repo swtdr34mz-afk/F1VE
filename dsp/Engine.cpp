@@ -90,16 +90,28 @@ inline float envCalSec(int stage, float v)
 }
 /* CUTOFF (0..1023) to octaves over 20 Hz, as a Take 5's knob is: measured with C0PYC4T (F1VE_FKN_1), a cubic in the
    knob's position; past its ends it goes on straight */
+/* a Take 5's filter, fitted to 147 recordings of one (C0PYC4T TWIN SCAN, 26.12.2026): the cutoff in octaves over 20 Hz at
+ * every 64th of the knob, and the resonance's feedback at every eighth of it */
+static const float CUT_T[17] = {-1.001f, -0.1766f, 0.6002f, 1.225f, 1.97f, 2.595f, 3.277f, 3.998f, 4.687f, 5.308f, 5.987f, 6.655f, 7.315f, 7.906f, 8.771f, 10.13f, 11.39f};
+static const float RES_T[9] = {0.0f, 0.1139f, 0.2407f, 0.3642f, 0.4872f, 0.6477f, 0.7458f, 0.7499f, 1.05f};
 inline float cutoffOct(float u)
 {
-    auto c = [](float x) { return ((CUT_CAL[0] * x + CUT_CAL[1]) * x + CUT_CAL[2]) * x + CUT_CAL[3]; };
-    auto d = [](float x) { return (3.0f * CUT_CAL[0] * x + 2.0f * CUT_CAL[1]) * x + CUT_CAL[2]; };
-    float x = u * (1.0f / 1023.0f);
-    if (x < 0.0f) return c(0.0f) + d(0.0f) * x;
-    if (x > 1.0f) return c(1.0f) + 1.0f + (d(1.0f) + 6.0f) * (x - 1.0f);   /* (the top's opening below, carried on) */
-    return c(x) + x * x * x * x * x * x;   /* (the top opens a little more: the Take 5 at full, DEEP SCAN 17.12.2026) */
+    float x = u * (1.0f / 64.0f);
+    if (x < 0.0f) return CUT_T[0] + (CUT_T[1] - CUT_T[0]) * x;
+    if (x > 15.984f) return cutoffOct(1022.9f) + (CUT_T[16] - CUT_T[15]) * (x - 15.984f);
+    int i = (int)x; float f = x - (float)i;
+    const float a = CUT_T[i], b = CUT_T[i + 1], m0 = i ? 0.5f * (b - CUT_T[i - 1]) : b - a, m1 = i < 15 ? 0.5f * (CUT_T[i + 2] - a) : b - a;
+    const float f2 = f * f, f3 = f2 * f;
+    return (2*f3-3*f2+1)*a + (f3-2*f2+f)*m0 + (-2*f3+3*f2)*b + (f3-f2)*m1;
 }
-inline float delaySec(float v) { return v <= 0.5f ? 0.0f : 0.001f * std::exp2(v * (13.3f / 127.0f)); }   /* .. 10 s */
+inline float delaySec(float v)                      /* the envelopes' DELAY, measured on a Take 5 (26.12.2026): .. 1.3 s */
+{
+    static const float D[17] = {0.0f, 0.006f, 0.012f, 0.019f, 0.026f, 0.034f, 0.042f, 0.072f, 0.127f,
+                                0.196f, 0.270f, 0.412f, 0.540f, 0.685f, 0.830f, 1.02f, 1.29f};
+    const float q = clampf(v, 0.0f, 127.99f) * 0.125f;
+    const int i = (int)q;
+    return D[i] + (D[i + 1] - D[i]) * (q - (float)i);
+}
 inline float glideSec(float v) { return 0.0005f * std::exp2(v * (14.3f / 127.0f)); }                    /* .. 10 s */
 inline float fineSemis(float a)                     /* a FINE destination's amount (127 a unit) in semitones */
 {
@@ -122,7 +134,7 @@ inline int audioDst(int d)
 inline float lfoShape(int sh, float ph, float held)
 {
     switch (sh) {
-    case LS_TRI: return ph < 0.25f ? 4.0f * ph : ph < 0.75f ? 2.0f - 4.0f * ph : 4.0f * ph - 4.0f;   /* bipolar */
+    case LS_TRI: return ph < 0.5f ? 4.0f * ph - 1.0f : 3.0f - 4.0f * ph;   /* bipolar, from its lowest point (as a Take 5's RESET starts it) */
     case LS_SAW: return ph;                                                                         /* the rest 0..1 */
     case LS_REVSAW: return 1.0f - ph;
     case LS_SQUARE: return ph < 0.5f ? 1.0f : 0.0f;
@@ -167,7 +179,7 @@ void Engine::prepare(double sampleRate)
     plate.prepare(sr);
     dcK = 1.0f - 2.0f * PI * 8.0f / sr;
     {   /* the output's top: two poles, matched to the hardware's fall (the folding near 24 kHz allowed for) */
-        const float w = 2.0f * PI * (sr > 60000.0f ? 10000.0f : 9000.0f) / sr, q = 0.75f;
+        const float w = 2.0f * PI * (sr > 60000.0f ? 1.11f : 1.0f) * 10000.0f * 1.139f / sr, q = 0.9736f;
         const float rr = std::exp(-w / (2.0f * q));
         topA1 = -2.0f * rr * std::cos(w * std::sqrt(1.0f - 1.0f / (4.0f * q * q)));
         topA2 = rr * rr;
@@ -1066,8 +1078,15 @@ float Engine::lfoHz(int k, float extra) const
         int i = (int)clampf((float)Q[LFO_FREQ] * 16.0f / 128.0f, 0.0f, 15.0f);
         return bpmCur / 60.0f / LFO_BEATS[i];
     }
-    float v = clampf((float)Q[LFO_FREQ] + extra, 0.0f, 127.0f);
-    return 0.022f * std::exp2(v * (14.47f / 127.0f));   /* 0.022 .. 500 Hz */
+    /* the Take 5's own curve (TWIN SCAN, 26.12.2026): slow at the bottom, a plain line from 1.5 to 8.7 Hz, then a
+       semitone every half step up to 550 Hz */
+    static const float HZ[13] = {0.025f, 0.10f, 0.285f, 0.93f, 1.57f, 2.32f, 3.31f, 4.31f, 5.31f, 6.25f, 7.20f, 8.14f, 9.20f};
+    const float x = clampf((float)Q[LFO_FREQ] + extra, 0.0f, 127.0f) * (255.0f / 127.0f);
+    if (x >= 183.0f)
+        return 8.69f * std::exp2((x - 183.0f) * (1.0f / 12.0f));
+    const int i = (int)(x * (1.0f / 16.0f));
+    const float f = x * (1.0f / 16.0f) - (float)i;
+    return i < 4 ? HZ[i] * std::pow(HZ[i + 1] / HZ[i], f) : HZ[i] + (HZ[i + 1] - HZ[i]) * f;
 }
 
 void Engine::sources(Voice *v, float *src)
@@ -1276,9 +1295,10 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     if ((routing == ER_FILTER_AMP && P[P_E1_VEL]) || (routing != ER_FILTER_AMP && P[P_E2_VEL]))
         famt *= 0.12f + 0.88f * v.vel;
     float cutU = knobSm[0][1] + d[MD_CUTOFF] * (1023.0f / 127.0f) + (mpe && v.ch >= 2 ? v.mslide * 500.0f : 0.0f);
+    cutU = maxf(cutU, 0.0f);   /* (no lower than the knob goes) */
     float oct0 = cutoffOct(cutU) + ((float)P[P_KEYAMT] / 127.0f) * (v.p1 - 60.0f) / 12.0f + vint * v.vt[2] * 0.22f +
                  spr * S_COL[v.idx] * (1.0f / 12.0f);
-    float envOct = famt / 127.0f * 15.0f;   /* (the filter envelope's reach, both ways: DEEP SCAN of a Take 5, 17.12.2026) */
+    float envOct = famt / 127.0f * 15.0f * 1.0f;   /* (the filter envelope's reach, both ways: DEEP SCAN of a Take 5, 17.12.2026) */
     float reso = clampf(knobSm[1][1] + d[MD_RESO], 0.0f, 127.0f) / 127.0f;
     float drv = clampf(knobSm[2][1] + d[MD_DRIVE], 0.0f, 127.0f) / 127.0f;
     /* the amplifier */
@@ -1291,7 +1311,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     /* PROGRAM VOLUME: as the Take 5's, an amplifier's gain (100 as made, 127 +2.7 dB, 50 -7.8 dB, 0 off) */
     float pgm = P[P_PGM_VOL] <= 0 ? 0.0f : VOICE_GAIN * std::pow((float)P[P_PGM_VOL] * 0.01f, 1.3f);
     if ((v.key == K_UNI || (v.key >= K_ARP && P[P_UNISON])) && uniN > 1)
-        pgm *= 1.0f / std::sqrt((float)uniN);    /* (a stack as loud as a fat note, not N notes) */
+        pgm *= std::pow((float)uniN, -0.25f);                    /* (a stack is as loud as its voices together: the Take 5's five are +7 dB) */
     float pan = clampf(d[MD_PAN] / 127.0f + v.spread * spr * (0.6f + 0.4f * spr), -1.0f, 1.0f);
     const float haas = std::fabs(v.spread) * spr * 0.00036f * sr;   /* (up to 0.36 ms) */
     /* the mixer */
@@ -1303,7 +1323,10 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     tgt[SM_G2] = fmOn || P[P_O2_BYPASS] ? 0.0f : 0.5f * l2;
     tgt[SM_GB] = !fmOn && P[P_O2_BYPASS] ? 0.5f * l2 : 0.0f;
     tgt[SM_GS] = 0.5f * clampf((float)P[P_SUB] + d[MD_SUB], 0.0f, 160.0f) / 127.0f;
-    tgt[SM_GN] = 0.55f * clampf(std::fabs((float)P[P_NOISE]) + d[MD_NOISE], 0.0f, 160.0f) / 127.0f;
+    {                                            /* NOISE: its square, as the Take 5's (TWIN SCAN, 26.12.2026) */
+        const float nl = clampf(std::fabs((float)P[P_NOISE]) + d[MD_NOISE], 0.0f, 160.0f) / 127.0f;
+        tgt[SM_GN] = 0.30f * nl * nl;
+    }
     tgt[SM_FM] = 5.5f * fmL * fmL;               /* (the depth: OSC 2 swings oscillator 1's frequency by this many times) */
     tgt[SM_CUT] = oct0;
     tgt[SM_ENV] = envOct;
@@ -1347,7 +1370,8 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         v.ffb = v.f[3];
         /* the feedback's bass loss made up at the input, as a Take 5 does (measured: the bass stays at any resonance);
          * the filter is driven low enough (see f4's caller) that this boost doesn't choke the resonance */
-        float u = sat(x * (1.0f + 4.0f * k * 0.95f) - 4.0f * k * fb + 0.06f) - 0.0597f;   /* (PROBLEM 10's REV 1/2 heart: the bass nearly kept) */   /* (a little offset: the chip's even harmonics) */
+        const float RB=1.242f*4.0f;
+        float u = sat(x * (1.0f + RB * k) - 4.0f * k * fb + 0.06f) - 0.0597f;   /* (a little offset: the chip's even harmonics) */
         v.f[0] += g * ota(u - v.f[0]);
         v.f[1] += g * ota(v.f[0] - v.f[1]);
         v.f[2] += g * ota(v.f[1] - v.f[2]);
@@ -1358,7 +1382,8 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
     float amax = 0.0f;
     const float rNow = maxf(cur[SM_RES] + stp[SM_RES] * (float)CH, 0.0f);
     /* the last few percent tip it over the edge: like the hardware, full resonance sings on its own */
-    const float kRes = 1.13f * rNow * (0.6f + 0.4f * rNow);   /* (PROBLEM 10's: juicy early, sings at the top) */   /* (once a chunk: it glides slowly) */
+    const float rx = minf(rNow, 1.0f) * 7.9999f; const int ri = (int)rx;
+    const float kRes = RES_T[ri] + (RES_T[ri + 1] - RES_T[ri]) * (rx - (float)ri);   /* (once a chunk: it glides slowly) */
 
     for (int s = 0; s < CH; s++) {
         for (int i = 0; i < NSM; i++)
@@ -1437,19 +1462,20 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
          * level ~3 dB, as the hardware's does, rather than ~10 dB with the tone darkening */
         /* (low down the Take 5's resonance fades: at CUTOFF 25 % on a C2 its peak only lifts the fundamental ~10 dB, no
            buzzing overtones - second DEEP SCAN, 17.12.2026) */
-        float k = kRes * (1.0f + 0.5f * g);
-        float dg = 1.0f + drvC * std::sqrt(drvC);
+        const float RG=0.338f, RH=0.0f*100.0f;
+        float k = kRes * (1.0f + RG * g) * (hz / (hz + RH));
+        float dg = 1.0f + 1.661f * drvC * std::sqrt(drvC);
         /* DRIVE: its own stage before the filter (an asymmetric soft clip whose ceiling comes down as it is turned up),
          * so the harmonics it makes go through the filter while the resonance keeps its headroom in the loop: driven,
          * the filter growls and squelches rather than choking its own resonance */
-        const float dA = 1.0f - 0.38f * std::sqrt(drvC * std::sqrt(drvC)), dB = 0.6f * dA * drvC, dB0 = dA * softT(dB / dA);
+        const float dA = 2.0f - 1.56f * std::sqrt(drvC * std::sqrt(drvC)), dB = 0.9661f * dA * drvC, dB0 = dA * softT(dB / dA);
         const float dInv = 1.0f / dA;
-        const float dLev = (1.0f + 0.06f * drvC) * std::pow(1.0f / dA, 0.114f);   /* (the ceiling comes down: made up, so it gets
+        const float dLev = (1.0f + 0.06f * drvC) * std::pow(2.0f / dA, 0.114f);   /* (the ceiling comes down: made up, so it gets
                                                                                   louder evenly as it drives, never quieter) */
         /* level matched to a third Take 5 DEEP SCAN (C0PYC4T 1.7.3, 17.12.2026, clean input): any DRIVE lifts it ~3-4 dB
            (a little less fully up), any RESONANCE ~1 dB */
-        const float xLev = std::pow(10.0f, (4.0f * (1.0f - std::exp(-drvC / 0.06f)) - 1.5f * drvC
-                                            + 1.2f * (1.0f - std::exp(-rNow / 0.1f))) / 20.0f);
+        const float xLev = std::pow(10.0f, (0.2482f * (1.0f - std::exp(-drvC / (0.06f*1.531f))) - 3.21f * drvC
+                                            + 0.0f * (1.0f - std::exp(-rNow / 0.1f))) / 20.0f);
         float fmI = cur[SM_FM];
         float sub = 0.0f, o2 = 0.0f, yos[4];
         for (int q = 0; q < os; q++) {
@@ -1466,9 +1492,9 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
             }
             sub = v.subR.out(v.flip);
             float x = cur[SM_G1] * o1 + cur[SM_G2] * o2 + cur[SM_GS] * sub + (cur[SM_GN] + 2e-5f) * nz;
-            float pre = dA * softTAD((x * dg * 0.88f + dB) * dInv, v.adu) - dB0;   /* (PROBLEM 10's mixer: hot into the filter, as a Prophet-5) */   /* (the mixer a little cooler: the brightness the DEEP SCAN heard, 17.12.2026) */   /* (ADAA: driven hard, no aliasing) */   /* (the mixer runs hot, as on the Take 5) */
-            float y = f4(pre * 0.2f, g, k) * (1.0f / 0.2f);   /* (into the filter at a level where the resonance has headroom) */
-            yos[q] = y * (3.5f / 1.25f * 0.9f) * dLev * xLev + cur[SM_GB] * o2;
+            float pre = dA * softTAD((x * dg * 0.5561f + dB) * dInv, v.adu) - dB0;   /* (the mixer a little cooler: the brightness the DEEP SCAN heard, 17.12.2026) */   /* (ADAA: driven hard, no aliasing) */   /* (the mixer runs hot, as on the Take 5) */
+            float y = f4(pre * 0.2492f, g, k) * (1.0f / 0.2492f) * 1.158f;   /* (into the filter at a level where the resonance has headroom) */
+            yos[q] = y * (3.5f / 1.25f) * dLev * xLev + cur[SM_GB] * o2;
         }
         float y;
         if (os == 4)
@@ -1482,7 +1508,7 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         float amp = clampf(cur[SM_AMP] * ae, 0.0f, 1.2f);
         amax = maxf(amax, amp);
         /* the VCA: round at the top, as an analogue one driven by a hot filter */
-        float out = softT(y * 0.9f) * (1.0f / 0.9f) * amp * cur[SM_PGM];
+        float out = softT(y * 0.2779f) * (1.0f / 0.2779f) * amp * cur[SM_PGM];
         float p0 = cur[SM_PAN];
         float th = (p0 + 1.0f) * (0.25f * PI);
         float gl = std::cos(th) * 1.41421f, gr = std::sin(th) * 1.41421f;
@@ -1633,6 +1659,12 @@ void Engine::chunk()
               (float)P[P_REV_PREDELAY] + gdst[MD_REV_PREDELAY], (float)P[P_REV_DECAY] + gdst[MD_REV_DECAY],
               (float)P[P_REV_TONE] + gdst[MD_REV_TONE] * 0.5f);
     plate.process(outL, outR, CH);
+    /* headroom: a Take 5's chords add up freely (four notes +6 dB, TWIN SCAN 26.12.2026); 4.4 dB lower, they stay clear of
+       the limiter below, which had been riding every chord down by 3 dB and more */
+    for (int i = 0; i < CH; i++) {
+        outL[i] *= 0.6f;
+        outR[i] *= 0.6f;
+    }
     /* the high guard and the limiter (AnalogOut.h, as OBERBUERGERMEISTER's): a big chord comes out quieter, never
        distorted, never past -3 dBFS */
     aout.process(outL, outR, CH, false);

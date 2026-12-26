@@ -102,7 +102,6 @@ public:
     {
         for (int c = 0; c < 2; c++) {
             hb[c] = HalfBand();
-            tone[c] = OnePole();
             dcx[c] = dcy[c] = 0.0f;
         }
         cur = -1.0f;
@@ -120,22 +119,27 @@ public:
         const float kd = 1.0f - 2.0f * PI * 12.0f / sr;
         for (int i = 0; i < n; i++) {
             cur += step;
-            float d = cur * cur;
-            float g = 1.0f + 38.0f * d, comp = (1.0f - 0.32f * clampf(cur * 2.0f, 0.0f, 1.0f)) / (1.0f + 0.5f * std::sqrt(d * 38.0f));
-            float k = opK(16000.0f - 9000.0f * cur, sr);   /* (driven harder, its top rounds off) */
+            /* measured on a Take 5 (TWIN SCAN, 26.12.2026): it lifts the sound by up to 6 dB and rounds it from one side,
+             * the second harmonic most - gain, ceiling and bias at the knob 0, 1/8 .. 1 */
+            static const float TG[9] = {1.05f, 1.40f, 2.058f, 2.582f, 3.049f, 3.34f, 3.618f, 3.96f, 4.30f};
+            static const float TC[9] = {3.0f, 1.5f, 0.921f, 0.775f, 0.653f, 0.594f, 0.544f, 0.511f, 0.481f};
+            static const float TB[9] = {0.2f, 0.35f, 0.527f, 0.646f, 0.700f, 0.630f, 0.551f, 0.499f, 0.447f};
+            const float q = minf(cur, 0.9999f) * 8.0f;
+            const int qi = (int)q;
+            const float qf = q - (float)qi, g = TG[qi] + (TG[qi + 1] - TG[qi]) * qf, C = TC[qi] + (TC[qi + 1] - TC[qi]) * qf,
+                        b = TB[qi] + (TB[qi + 1] - TB[qi]) * qf, gi = g / C, b0 = softT(b);
             for (int c = 0; c < 2; c++) {
                 float x = c ? R[i] : L[i];
                 float u0, u1;
-                hb[c].up(x * g, u0, u1);
-                u0 = shape(u0);
-                u1 = shape(u1);
+                hb[c].up(x * gi, u0, u1);
+                u0 = (softT(u0 + b) - b0) * C;
+                u1 = (softT(u1 + b) - b0) * C;
                 float y = hb[c].down(u0, u1);
                 /* (the asymmetry's DC let go) */
                 float o = y - dcx[c] + kd * dcy[c];
                 dcx[c] = y;
                 dcy[c] = o;
-                o = tone[c].lp(o, k) * comp;
-                float wet = clampf(cur * 6.0f, 0.0f, 1.0f);   /* (from nothing: the first degree blends in) */
+                float wet = clampf(cur * 16.0f, 0.0f, 1.0f);   /* (from nothing: the first degree blends in) */
                 (c ? R[i] : L[i]) = x * (1.0f - wet) + o * wet;
             }
         }
@@ -144,20 +148,12 @@ public:
             hb[c].flush();
             dcx[c] = flushDn(dcx[c]);
             dcy[c] = flushDn(dcy[c]);
-            tone[c].s = flushDn(tone[c].s);
         }
     }
 
 private:
-    static inline float shape(float x)
-    {
-        /* a triode's curve: the positive side softer and later than the negative */
-        float y = x >= 0.0f ? softT(x * 0.9f) * 1.08f : softT(x * 1.15f) * 0.94f;
-        return y + 0.06f * y * y;
-    }
     float sr = 44100.0f, cur = -1.0f;
     HalfBand hb[2];
-    OnePole tone[2];
     float dcx[2] = {}, dcy[2] = {};
 };
 
@@ -312,12 +308,22 @@ private:
                 t *= 0.5f;
             return t;
         }
-        return 0.004f * std::exp2(sT * 7.95f);          /* 4 ms .. 1 s */
+        /* a Take 5 measured (TWIN SCAN, 26.12.2026): each type has its own range */
+        if (type == FX_BBD)
+            return 0.175f + 1.224f * sT;                /* 175 ms .. 1.4 s */
+        if (type == FX_TAPE1 || type == FX_TAPE2)
+            return maxf(0.004f, sT);                    /* .. 1 s, evenly */
+        static const float T1[9] = {0.0025f, 0.005f, 0.010f, 0.020f, 0.040f, 0.095f, 0.170f, 0.255f, 0.340f};
+        const float q = sT * (255.0f / 16.0f);
+        if (q >= 8.0f)
+            return 0.340f + 0.0052f * 16.0f * (q - 8.0f);
+        const int i = (int)q;
+        return T1[i] + (T1[i + 1] - T1[i]) * (q - (float)i);
     }
-    static inline void mixDW(float m, float &d, float &w)   /* MIX: the dry full to the middle, the wet full from it */
+    static inline void mixDW(float m, float &d, float &w)   /* MIX: dry to wet, the power kept (as on a Take 5) */
     {
-        d = minf(1.0f, 2.0f * (1.0f - m));
-        w = minf(1.0f, 2.0f * m);
+        d = std::cos(m * 0.5f * PI);
+        w = std::sin(m * 0.5f * PI);
     }
     inline float lfo(float &ph, float hz)
     {
@@ -345,8 +351,8 @@ private:
             float k = opK(1200.0f * std::exp2(sF * 4.0f), sr);
             l = lp[0][0].lp(l, k);
             r = lp[1][0].lp(r, k);
-            yl = 0.72f * x0 + 0.72f * l;
-            yr = 0.72f * x1 + 0.72f * r;
+            yl = 0.8195f * (x0 + l);
+            yr = 0.8195f * (x1 + r);
             break;
         }
         case FX_FLANGER: {
@@ -358,8 +364,8 @@ private:
             float l = md[0].read(base + sw * a), r = md[1].read(base + sw * b);
             fb[0] = l;
             fb[1] = r;
-            yl = 0.62f * (x0 + l);
-            yr = 0.62f * (x1 + r);
+            yl = 0.7501f * (x0 + l);
+            yr = 0.7501f * (x1 + r);
             break;
         }
         case FX_PHASER: {
@@ -376,13 +382,15 @@ private:
                     x = y;
                 }
                 fb[c] = x;
-                (c ? yr : yl) = 0.62f * ((c ? x1 : x0) + x);
+                (c ? yr : yl) = 0.7385f * ((c ? x1 : x0) + x);
             }
             break;
         }
         case FX_HPF: {
-            float fc = 20.0f * std::exp2(sT * 9.0f), q = 0.55f + sF * sF * 11.0f;
-            float g = tanW(clampf(PI * fc / sr, 0.0f, 1.2f)), k = 1.0f / q, d = 1.0f - sM, w = sM;
+            float fc = 20.0f * 1.251f * std::exp2(sT * 9.0f * 1.59f), q = 0.55f + sF * sF * 11.0f, d, w;
+            mixDW(sM, d, w);
+            w *= 1.084f;
+            float g = tanW(clampf(PI * fc / sr, 0.0f, 1.2f)), k = 1.0f / q;
             for (int c = 0; c < 2; c++) {
                 float lo, hi, bp, x = c ? x1 : x0;
                 svf[c].run(x, g, k, lo, hi, bp);
@@ -391,8 +399,8 @@ private:
             break;
         }
         case FX_DISTORTION: {
-            float g = 1.0f + std::pow(sT, 1.6f) * 70.0f, lvl = sM * 0.85f;
-            float k = opK(700.0f * std::exp2(sF * 4.6f), sr);
+            float g = 2.84f + std::pow(sT, 1.6f) * 70.0f, lvl = 1.831f * (0.2446f + (1.0f - 0.2446f) * sM);
+            float k = opK(700.0f * 0.6139f * std::exp2(sF * 4.6f * 2.059f), sr);
             float pre = opK(5200.0f, sr);
             for (int c = 0; c < 2; c++) {
                 float x = c ? x1 : x0;
@@ -400,20 +408,22 @@ private:
                 float e = h + 0.4f * (h - lp[c][1].lp(h, pre));  /* (a little presence into the clipper) */
                 float y = softT(e * g);
                 y = 0.7f * y + 0.3f * clampf(e * g * 0.6f, -1.0f, 1.0f);
-                (c ? yr : yl) = lp[c][0].lp(y, k) * lvl / (1.0f + 0.15f * std::sqrt(g));
+                (c ? yr : yl) = lp[c][0].lp(y, k) * lvl / (1.0f + 0.1031f * std::sqrt(g));
             }
             break;
         }
         case FX_RINGMOD: {
             float f;
             if (sF >= 0.5f && trackHz > 0.0f)
-                f = trackHz * std::exp2((sT - 0.5f) * 4.0f);     /* (a ratio to the lowest key: two octaves each way) */
+                f = trackHz * sT * (255.0f / 64.0f);             /* (a ratio to the lowest key, 1:1 at a quarter of the way) */
             else
-                f = 20.0f * std::exp2(sT * 8.0f);
+                f = 1000.0f * sT;
             ringPh += f / sr;
             if (ringPh >= 1.0f)
                 ringPh -= std::floor(ringPh);
-            float c = sinTurn(ringPh), d = 1.0f - sM, w = sM * 1.3f;
+            float c = sinTurn(ringPh), d, w;
+            mixDW(sM, d, w);
+            (void)0;
             yl = x0 * d + x0 * c * w;
             yr = x1 * d + x1 * c * w;
             break;
@@ -433,8 +443,16 @@ private:
         float dGain = 1.0f;
         if (type == FX_DELAY) dGain = swtd_dl_move(&dTime, &dDip, t, kt, 1.0f / sr, sr);   /* (a jump dips and is there: no chirp, no bent echo) */
         else dTime += (t - dTime) * kt;
-        float fbk = minf(sF * 1.04f, 0.985f), d, w;
+        float fbk = minf(sF, 0.99f), d, w;
+        if (type == FX_TAPE1 || type == FX_TAPE2) {     /* (the tapes' feedback comes late, then all at once) */
+            static const float FT[9] = {0.0f, 0.01f, 0.04f, 0.10f, 0.17f, 0.40f, 0.67f, 0.83f, 0.945f};
+            const float q = minf(sF, 0.9999f) * 8.0f;
+            const int i = (int)q;
+            fbk = FT[i] + (FT[i + 1] - FT[i]) * (q - (float)i);
+        }
         mixDW(sM, d, w);
+        static const float ECHO[4] = {1.427f, 1.15f, 0.5636f, 1.067f};     /* (each type as loud as the Take 5's) */
+        w *= ECHO[type - FX_DELAY];
         float D = dTime * sr;
         if (type == FX_DELAY) {                             /* ping-pong: in on the left, across with each repeat */
             float a = dl[0].read(D) * dGain, b = dl[1].read(D) * dGain;
@@ -506,7 +524,7 @@ private:
         rotHorn -= std::floor(rotHorn);
         rotDrum -= std::floor(rotDrum);
         float drive = 1.0f + sM * sM * 9.0f;
-        float x = softT(0.5f * (x0 + x1) * drive) / (0.6f + 0.4f * softT(drive * 0.5f)) * (1.0f / (1.0f + 0.12f * drive));
+        float x = softT(0.5f * (x0 + x1) * drive) * (0.03651f + (1.0f - 0.03651f) * std::pow(sM, 0.3208f)) / std::pow(drive, 1.63f);
         float lo = lp[0][0].lp(lp[0][1].lp(x, opK(800.0f, sr)), opK(800.0f, sr)), hi = x - lo;
         float near = 1.0f - sF;                             /* MIC DIST: near, deep; far, gentle */
         md[0].push(hi);
@@ -520,9 +538,9 @@ private:
         float dlv = lo * (1.0f - dm * (0.5f + 0.5f * sinTurn(rotDrum + 0.25f)));
         float drv = lo * (1.0f - dm * (0.5f + 0.5f * sinTurn(rotDrum + 0.75f)));
         float width = 0.55f + 0.45f * near;
-        float l = hl + dlv, r = hr + drv, m = 0.5f * (l + r), s = 0.5f * (l - r) * width;
-        yl = (m + s) * 0.62f;
-        yr = (m - s) * 0.62f;
+        float l = hl + dlv * 1.356f, r = hr + drv * 1.356f, m = 0.5f * (l + r), s = 0.5f * (l - r) * width;
+        yl = (m + s) * 16.73f;
+        yr = (m - s) * 16.73f;
     }
 
     /* Lo-Fi: a tape machine out of calibration */
@@ -536,7 +554,7 @@ private:
         float amt = sT;
         float mod = (lfo(ph1, 0.42f) * 0.6f + wowSm * 0.6f) * 0.0045f * amt + lfo(ph2, 7.1f) * 0.0006f * amt;
         float depth = sM, drive = 1.0f + sF * sF * 7.0f;
-        float bw = 13000.0f - 8500.0f * depth;
+        float bw = 13000.0f * 1.53f - 8500.0f * 0.4808f * depth;
         float k = opK(bw, sr), kh = opK(70.0f + 90.0f * depth, sr);
         md[0].push(x0);
         md[1].push(x1);
@@ -545,10 +563,10 @@ private:
         float l = md[0].read(base * (1.0f + mod)), r = md[1].read(base * (1.0f + mod) + azi * (0.6f + 0.4f * lfo(ph3, 0.07f)));
         for (int c = 0; c < 2; c++) {
             float y = c ? r : l;
-            y = softT(y * drive) / (0.35f + 0.65f * drive);
+            y = softT(y * drive) / (1.0f - 0.1234f + 0.1234f * drive);
             y = hp[c][0].hp(lp[c][0].lp(lp[c][1].lp(y, k), k), kh);
             y += (1.2e-4f + 4e-4f * depth) * rndF(seed);    /* hiss */
-            (c ? yr : yl) = y * 1.05f;
+            (c ? yr : yl) = y * 3.657f;
         }
     }
     float wowSm = 0.0f;
@@ -713,7 +731,7 @@ public:
             yr = yr + (orr - yr) * tw;
             tailE = maxf(std::fabs(yl) + std::fabs(yr), tailE * 0.99997f);
             /* MIX: dry to wet, the power kept */
-            float dry = std::cos(sMix * 0.5f * PI), wet = std::sin(sMix * 0.5f * PI) * 0.85f;
+            float dry = std::cos(sMix * 0.5f * PI), wet = std::sin(sMix * 0.5f * PI) * 0.438f;
             float wo = maxf(on, 0.0f);
             dry = 1.0f + (dry - 1.0f) * wo;
             L[i] = x0 * dry + yl * wet;
@@ -739,10 +757,10 @@ private:
     void coefficients()
     {
         /* DECAY: 0.4 s to half a minute (the gain at each of a half's two decay points, for that T60) */
-        float t60 = 0.4f * std::exp2(sDecay * 6.2f);
+        float t60 = 0.4f * 0.6776f * std::exp2(sDecay * 6.2f * 0.5271f);
         g = minf(std::pow(10.0f, -1.5f * loopSec / t60), 0.9992f);
         /* DAMPING: the tank's highs from 16 kHz down to 1.4 kHz */
-        kDamp = opK(16000.0f * std::exp2(-sDamp * 3.5f), sr);
+        kDamp = opK(16000.0f * 0.6901f * std::exp2(-sDamp * 3.5f), sr);
         kBw = opK(15000.0f - 4000.0f * sDamp, sr);
         kInHp = opK(70.0f, sr);
         /* PRE-DELAY: 0..200 ms, the early reflections with it */
@@ -751,7 +769,7 @@ private:
         erScale = 0.5f + 1.5f * sPre;
         /* TONE: a low-pass down to 1.2 kHz, or a high-pass up to 1.5 kHz */
         float a = std::fabs(sTone);
-        float fc = sTone < 0.0f ? 18000.0f * std::exp2(-a * 3.9f) : 25.0f * std::exp2(a * 5.9f);
+        float fc = sTone < 0.0f ? 18000.0f * std::exp2(-a * 3.9f * 4.839f) : 25.0f * std::exp2(a * 5.9f * 1.203f);
         gTone = tanW(clampf(PI * fc / sr, 0.0f, 1.2f));
     }
 

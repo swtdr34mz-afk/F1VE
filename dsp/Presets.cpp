@@ -31,6 +31,13 @@ Program make(const Def &d)
     Program p;
     programInit(p);
     p.p[P_NOISE_COLOR] = NC_PINK_WHITE;              /* (made before NOISE COLOUR: their noise as designed) */
+    /* (designed on the Basic Program as it was until 3.5: what they don't name stays as it was) */
+    p.p[P_CUTOFF] = 1023;
+    p.p[P_E1_DEC] = 60;
+    p.p[P_E1_SUS] = 0;
+    p.p[P_E1_REL] = p.p[P_E2_REL] = 18;
+    p.p[P_E2_DEC] = 0;
+    p.p[P_LFO1 + LFO_FREQ] = p.p[P_LFO1 + LFO_N + LFO_FREQ] = 64;
     std::snprintf(p.name, NAME_LEN, "%s", d.name);
     for (auto &kv : d.kv)
         p.p[kv.first] = (int16_t)kv.second;

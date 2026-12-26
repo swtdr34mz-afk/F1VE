@@ -7,6 +7,14 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- [minor] Retuned from a new full recording of a real Take 5 (1,078 steps): resonance, filter drive, cutoff and key tracking now follow the hardware
+- Chords open up: the output no longer squeezes every chord by 3 dB and more. Single notes are about 4 dB quieter for it
+- The Prophet-style heart from 3.5 is out again: measured side by side, F1VE's own filter is closer to the Take 5
+- Overdrive now gets louder and warmer as on the hardware instead of thinner
+- Delays, tapes, high pass, distortion, ring mod, rotary and lo-fi: times, levels and mix set to the hardware
+- Reverb: it was about 10 dB too loud, now it sits behind the sound
+- LFO speeds, wave shapes, noise level, envelope delays and unison level corrected
+- The Init Patch starts with the Take 5's own settings
 
 ## 3.5
 - New heart: the voice of PROBLEM 10 (Prophet-5 style) - the mixer runs hot into the filter, the resonance is juicier and sings at the top
