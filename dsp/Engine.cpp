@@ -510,6 +510,10 @@ void Engine::startVoice(Voice &v, int k, int note, float vel, float det, bool re
             d = 0.0f;
         v.smOk = false;
         v.e[0].v = v.e[1].v = v.e[2].v = 0.0f;
+        v.aeS = 0.0f;
+        /* the oscillators run free, as on a Take 5: a note starts somewhere in the wave, not always on its edge */
+        v.o1.ph = 0.5f + 0.4999f * rndF(v.seed);
+        v.o2.ph = 0.5f + 0.4999f * rndF(v.seed);
     }
 }
 
@@ -673,6 +677,10 @@ void Engine::allOff()
 void Engine::panic()
 {
     aout.reset();
+    lvPk = 0.0f;
+    lvG = 1.0f;
+    lvHold = lvW = 0;
+    std::memset(lvBuf, 0, sizeof lvBuf);
     allOff();
     for (auto &v : V) {
         for (auto &e : v.e) {
@@ -1186,7 +1194,7 @@ void Engine::envChunk(Env &e, int ei, const Voice &v, float *tgt, float *k, int 
     switch (e.st) {
     case ES_ATT: {
         float mt = v.dst[MD_ENV1_ATT + ei];
-        float T = envCalSec(0, clampf((float)Q[1] + mt, 0.0f, 127.0f)) * tsc;
+        float T = maxf(envCalSec(0, clampf((float)Q[1] + mt, 0.0f, 127.0f)) * tsc, 0.0011f);
         *tgt = 1.3f;                             /* (an analog curve: charging toward past the top) */
         *k = 1.0f - std::exp(-1.609f / (T * sr));
         *mode = 2;
@@ -1215,6 +1223,7 @@ void Engine::envChunk(Env &e, int ei, const Voice &v, float *tgt, float *k, int 
 /* --------------------------------------------------------------- the voice --- */
 void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
 {
+    const float aeK = 1.0f - std::exp(-1.0f / (0.00035f * sr));
     const float dt = (float)CH / sr, isr = 1.0f / sr;
     /* LFO 2: the voice's own */
     {
@@ -1422,6 +1431,9 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
             float f = v.fade;
             ae *= f * f * (3.0f - 2.0f * f);
         }
+        /* the VCA never jumps: a Take 5's notes rise over about a millisecond even at ATTACK 0 (measured 26.12.2026) */
+        v.aeS += (ae - v.aeS) * aeK;
+        ae = v.aeS;
         /* noise: white, pink (Kellet's three poles) or violet */
         float wn = rndF(v.seed), nz = wn;
         if (pink) {
@@ -1644,8 +1656,8 @@ void Engine::chunk()
         const float r = topB * (outR[i] + 0.1f * topS[1][0]) - topA1 * topS[1][1] - topA2 * topS[1][2];
         topS[0][0] = outL[i]; topS[0][2] = topS[0][1]; topS[0][1] = l;
         topS[1][0] = outR[i]; topS[1][2] = topS[1][1]; topS[1][1] = r;
-        outL[i] = swtdout::knee(l, 0.9f, 1.3f);   /* (clean for chords: only far past the top it rounds) */
-        outR[i] = swtdout::knee(r, 0.9f, 1.3f);
+        outL[i] = swtdout::knee(l, 3.0f, 4.0f);   /* (clean for chords: only far past anything played it rounds) */
+        outR[i] = swtdout::knee(r, 3.0f, 4.0f);
     }
     for (auto &c : topS)
         for (float &x : c)
@@ -1665,6 +1677,31 @@ void Engine::chunk()
         outL[i] *= 0.6f;
         outR[i] *= 0.6f;
     }
+    /* the level guard: it follows the loudest peak of the last 150 ms, not each wave, and comes down 1.3 ms ahead of it - a
+       loud chord with much resonance stays clean. (The limiter below alone bent every crest: 8 % distortion, an audible
+       scratching - 26.12.2026. It only catches what is left.) */
+    {
+        const float kAtt = 1.0f - std::exp(-1.0f / (0.0004f * sr)), kUp = 1.0f - std::exp(-1.0f / (0.25f * sr)),
+                    kRel = std::exp(-1.0f / (0.8f * sr));
+        const int hold = (int)(0.15f * sr), look = std::min((int)(0.0013f * sr), 255);
+        for (int i = 0; i < CH; i++) {
+            const float a = maxf(std::fabs(outL[i]), std::fabs(outR[i]));
+            if (a >= lvPk || !(lvPk >= 0.0f)) {
+                lvPk = a < 100.0f ? a : 0.0f;
+                lvHold = hold;
+            } else if (lvHold > 0)
+                lvHold--;
+            else
+                lvPk *= kRel;
+            const float want = lvPk > 0.45f ? (0.45f + 0.15f * (1.0f - std::exp(-(lvPk - 0.45f) / 0.15f))) / lvPk : 1.0f;
+            lvG += (want - lvG) * (want < lvG ? kAtt : kUp);
+            lvBuf[0][lvW & 255] = outL[i];
+            lvBuf[1][lvW & 255] = outR[i];
+            outL[i] = lvBuf[0][(lvW - look) & 255] * lvG;
+            outR[i] = lvBuf[1][(lvW - look) & 255] * lvG;
+            lvW++;
+        }
+    }
     /* the high guard and the limiter (AnalogOut.h, as OBERBUERGERMEISTER's): a big chord comes out quieter, never
        distorted, never past -3 dBFS */
     aout.process(outL, outR, CH, false);
@@ -1676,6 +1713,7 @@ void Engine::chunk()
             std::memset(v.f, 0, sizeof v.f);
             v.ffb = v.adu = 0.0f;
         }
+        std::memset(lvBuf, 0, sizeof lvBuf);
         dcL = dcR = dcxL = dcxR = 0.0f;
         std::memset(topS, 0, sizeof topS);
         playing = pl;                   /* (the sequencer keeps running) */

@@ -9,6 +9,8 @@ Discord post follow.
 ## Unreleased
 - [minor] Retuned from a new full recording of a real Take 5 (1,078 steps): resonance, filter drive, cutoff and key tracking now follow the hardware
 - Chords open up: the output no longer squeezes every chord by 3 dB and more. Single notes are about 4 dB quieter for it
+- No more scratching on loud chords: the output stage distorted them, now it stays clean
+- Notes start softly like on the hardware instead of with a hard click, and the oscillators run free
 - The Prophet-style heart from 3.5 is out again: measured side by side, F1VE's own filter is closer to the Take 5
 - Overdrive now gets louder and warmer as on the hardware instead of thinner
 - Delays, tapes, high pass, distortion, ring mod, rotary and lo-fi: times, levels and mix set to the hardware
